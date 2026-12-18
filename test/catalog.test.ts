@@ -29,6 +29,20 @@ describe('catalog structure', () => {
 		expect(catalog.resources.length).toBeGreaterThan(10);
 	});
 
+	it('has the car service and Safe Deal resources', () => {
+		const values = catalog.resources.map((r) => r.value);
+
+		expect(values).toEqual(expect.arrayContaining(['carServiceBooking', 'safeDeal']));
+	});
+
+	it('sends the list filters of digital goods orders as comma-separated query values', () => {
+		const list = catalog.operations.find((op) => op.path === '/digital-goods/v1/orders' && op.method === 'GET');
+
+		const csv = (list?.fields ?? []).filter((f) => f.csv).map((f) => f.key);
+
+		expect(csv.sort()).toEqual(['buyer_ids', 'item_ids', 'statuses']);
+	});
+
 	it('gives every operation a resource that exists', () => {
 		const resources = new Set(catalog.resources.map((r) => r.value));
 

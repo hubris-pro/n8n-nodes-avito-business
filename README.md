@@ -3,7 +3,7 @@
 [Русская версия](README.ru.md)
 
 n8n community node for the [Avito Business API](https://www.avito.ru/developers/api-catalog). It covers the API an Avito business account can use: items and their statistics, prices, the account and its wallet, autoload, messenger, reviews and rating, orders, labels and stocks, promotion services, target action prices, autostrategies, CPA and call tracking, tariffs, the account hierarchy, discount mailings, Avito Jobs (vacancies, applications, resumes), short-term rent, real estate analytics, digital goods and Avito Advertising — <!-- generated:count -->
-184 operations in 34 resources
+210 operations in 36 resources
 <!-- /generated:count -->.
 
 A webhook trigger starts workflows on new chat messages, job applications and digital goods orders; a polling trigger watches reviews, orders, autoload uploads, calls, target actions, bookings and wallet operations that Avito does not push.
@@ -43,6 +43,7 @@ Apps that act for other Avito accounts use the authorization code flow and OAuth
 | Scope | Resources |
 | --- | --- |
 | `ah:access` | Account Hierarchy |
+| `carservice:booking` | Car Service Booking |
 | `cpa-auction:bids` | CPA Auction |
 | `cpxpromo:edit` | Target Action Price |
 | `cpxpromo:read` | Target Action Price |
@@ -50,8 +51,8 @@ Apps that act for other Avito accounts use the authorization code flow and OAuth
 | `items:apply_vas` | Paid Service (VAS) |
 | `items:info` | Item, Item Statistics, Paid Service (VAS), Promotion |
 | `job:applications` | Job Application, Job Application Webhook |
-| `job:cv` | Job Resume |
-| `job:vacancy` | Job Vacancy |
+| `job:cv` | Job Resume, Job Vacancy |
+| `job:vacancy` | Job Dictionary, Job Vacancy |
 | `job:write` | Job Vacancy |
 | `messenger:read` | Chat, Message, Messenger Webhook |
 | `messenger:write` | Chat, Message |
@@ -78,25 +79,26 @@ Apps that act for other Avito accounts use the authorization code flow and OAuth
 | --- | --- |
 | Account | Get Account, Get Operations History, Get Wallet Balance |
 | Account Hierarchy | Check User Status (v1), Check User Status (v2), Get Hierarchy Info, Link Items to Employee, List Company Phones, List Employees, List Items by Employee |
-| Advertising Account | Add User to Account, Create Advertiser, Create Child Account, Create Initial Contract, Get Account Balance by ID, Get Account by ID, List Account Users, List Advertisers by Filters, List Child Accounts, List Child Accounts with Balances, List Contracts by Filters, Remove User from Account, Transfer Bonuses, Transfer Funds, Update User Role in Account |
+| Advertising Account | Add User to Account, Create Advertiser, Create Child Account, Create Counter, Create Counter Goal, Create Initial Contract, Get Account Balance by ID, Get Account by ID, Get Entity Tree, List Account Users, List Advertisers by Filters, List Child Accounts, List Child Accounts with Balances, List Contracts by Filters, List Counter Goals, List Counters, Remove User from Account, Transfer Bonuses, Transfer Funds, Update Counter Goal, Update Counter Settings, Update User Role in Account |
 | Advertising Campaign | Get Campaign Ad Group Statistics, Get Campaign Creative Statistics, Get Campaign Statistics, List Campaigns by Filters, List Creatives by Filters, List Groups by Filters, Update Group Budget, Update Group Price |
 | Autoload | Create or Update Profile (v1), Create or Update Profile (v2), Get Avito Item IDs, Get Category Fields, Get Category Tree, Get Item IDs from File, Get Profile (v1), Get Profile (v2), Upload File by Link |
 | Autoload Report | Get Current Upload, Get Items by ID in Autoload, Get Last Completed Report (v2), Get Last Completed Report (v3), Get Last Successfully Completed Upload, Get Report (v2), Get Report (v3), Get Upload History, List All Items from a Specific Upload, List Autoload Reports, List Charges for Items in a Specific Upload, List Items of Current Upload, List Items of Last Successfully Completed Upload |
 | Autostrategy | Calculate Campaign Budget, Create Campaign, Get Campaign, Get Campaign Statistics, List Campaigns, Stop Campaign, Update Campaign |
 | Call Tracking | Get Call Recording by ID, Get Call by ID, List Calls by Time |
+| Car Service Booking | Get Booking, Get Webhook Public Key, List Bookings, Subscribe to Bookings (Webhook), Unsubscribe From Bookings (Webhook), Update Booking, Update Settings |
 | Chat | Add User to Blacklist, Get Chat, List Chats, Mark Chat as Read |
 | Commission Promotion | Get Commissions, Start Promotion, Stop Promotion |
 | CPA Auction | Get Bids, Save Bids |
 | CPA Target Action | Create Call Complaint, Create Complaint by Action ID, Get Balance, Get Balance (v2), Get Call, Get Call Recording, Get Chat, Get Chats by Time (v1), Get Phone Numbers from Target Chats, List Calls by Time, List Chats by Time |
-| Digital Goods Order | Cancel Order as Seller, Escalate Dispute to Arbitration, Get Order Status History, Get Order by ID, Get Payout Link for Order, List Orders, Send Digital Goods to Buyer, Subscribe to Order Notifications, Unsubscribe from Order Notifications |
+| Digital Goods Order | Calculate Special Offer Price, Cancel Order as Seller, Create Personal Offer, Escalate Dispute to Arbitration, Get Order Status History, Get Order by ID, Get Payout Link for Order, List Orders, Send Digital Goods to Buyer, Subscribe to Order Notifications, Unsubscribe from Order Notifications |
 | Discount Mailing | Create Mailing, Get Information About Items, Get Statistics, Get Tariff Information, Send and Pay for Mailing |
 | Item | Get Item, List Items, Update Price |
 | Item Statistics | Get Call Statistics, Get Item Statistics, Get Profile Statistics, Get Spending Statistics |
 | Job Application | Change Application Status, Change Application Statuses in Batch, Get Applications, List Application IDs, List Statuses |
 | Job Application Webhook | Get Subscriptions Info (webhook), List Subscriptions (webhook), Subscribe to Application Notifications (webhook), Unsubscribe from Application Notifications (webhook) |
-| Job Dictionary | Get Available Dictionary Values by Dictionary ID, List Available Dictionaries |
+| Job Dictionary | Get Available Dictionary Values by Dictionary ID, Get Values by Profession, List Available Dictionaries |
 | Job Resume | Get Contacts, Get Resume, Search Resumes |
-| Job Vacancy | Auto-renew Vacancy (v2), Edit Vacancy, Get Vacancies Data, Get Vacancy Data, Get Vacancy Publication Status (v2), Publish Vacancy (v1), Publish Vacancy (v2), Reactivate Vacancy, Search Vacancies, Stop Vacancy Publication, Update Vacancy (v2) |
+| Job Vacancy | Auto-renew Vacancy (v2), Edit Vacancy, Get Geography Directory, Get Vacancies Data, Get Vacancy Data, Get Vacancy Publication Status (v2), List Professions, Publish Vacancy (v1), Publish Vacancy (v2), Reactivate Vacancy, Search Vacancies, Stop Vacancy Publication, Update Vacancy (v2) |
 | Message | Delete Message, Get Voice Messages, List Messages (v3), Send Message, Send Message with Image, Upload Images |
 | Messenger Webhook | List Subscriptions (webhooks), Subscribe to Notifications (webhooks) (v3), Unsubscribe from Notifications (webhooks) |
 | Order | Check Order Confirmation Code, Get Available Courier Arrival Time Slots, List Orders, Prepare Order with Pickup, Select Russian Post Branch for Receiving a Return, Select an Available Courier Arrival Time Slot, Transfer Chestny ZNAK Marking, Transfer Tracking Number, Update Order Status |
@@ -106,6 +108,7 @@ Apps that act for other Avito accounts use the authorization code flow and OAuth
 | Rating | Get Rating |
 | Real Estate Analytics | Check Price Against Market, Get Report |
 | Review | Delete Reply, List Reviews, Reply |
+| Safe Deal Order | Change Order Status, Create Order, Get Order, Subscribe to Status Changes (Webhook), Unsubscribe From Status Changes (Webhook), Update Order Terms, Upload Attachment |
 | Short-Term Rent | Fill Availability Calendar of a Property, Fill Property Availability with and Without Quotas, List Bookings, Set Base Parameters, Update Parameters for Selected Periods |
 | Stock | Get Stock, Update Stock |
 | Target Action Price | Get Bids for Item, Get Prices for Items, Set Automatic Price, Set Manual Price, Stop Promotion |
@@ -135,6 +138,33 @@ Some methods work only with a paid tariff. They are marked **(Paid Tariff)** in 
 | Chat | Get Chat | Avito tariff that includes the Messenger API (Maximum for goods; Extended or Maximum for services) |
 | Chat | List Chats | Avito tariff that includes the Messenger API (Maximum for goods; Extended or Maximum for services) |
 | Chat | Mark Chat as Read | Avito tariff that includes the Messenger API (Maximum for goods; Extended or Maximum for services) |
+| Job Application | Change Application Status | Maximum subscription in Avito Jobs |
+| Job Application | Change Application Statuses in Batch | Maximum subscription in Avito Jobs |
+| Job Application | Get Applications | Maximum subscription in Avito Jobs |
+| Job Application | List Application IDs | Maximum subscription in Avito Jobs |
+| Job Application | List Statuses | Maximum subscription in Avito Jobs |
+| Job Application Webhook | Get Subscriptions Info (webhook) | Maximum subscription in Avito Jobs |
+| Job Application Webhook | List Subscriptions (webhook) | Maximum subscription in Avito Jobs |
+| Job Application Webhook | Subscribe to Application Notifications (webhook) | Maximum subscription in Avito Jobs |
+| Job Application Webhook | Unsubscribe from Application Notifications (webhook) | Maximum subscription in Avito Jobs |
+| Job Dictionary | Get Available Dictionary Values by Dictionary ID | Maximum subscription in Avito Jobs |
+| Job Dictionary | Get Values by Profession | Maximum subscription in Avito Jobs |
+| Job Dictionary | List Available Dictionaries | Maximum subscription in Avito Jobs |
+| Job Resume | Get Contacts | Maximum subscription in Avito Jobs |
+| Job Resume | Get Resume | Maximum subscription in Avito Jobs |
+| Job Resume | Search Resumes | Maximum subscription in Avito Jobs |
+| Job Vacancy | Auto-renew Vacancy (v2) | Maximum subscription in Avito Jobs |
+| Job Vacancy | Edit Vacancy | Maximum subscription in Avito Jobs |
+| Job Vacancy | Get Geography Directory | Maximum subscription in Avito Jobs |
+| Job Vacancy | Get Vacancies Data | Maximum subscription in Avito Jobs |
+| Job Vacancy | Get Vacancy Data | Maximum subscription in Avito Jobs |
+| Job Vacancy | Get Vacancy Publication Status (v2) | Maximum subscription in Avito Jobs |
+| Job Vacancy | Publish Vacancy (v1) | Maximum subscription in Avito Jobs |
+| Job Vacancy | Publish Vacancy (v2) | Maximum subscription in Avito Jobs |
+| Job Vacancy | Reactivate Vacancy | Maximum subscription in Avito Jobs |
+| Job Vacancy | Search Vacancies | Maximum subscription in Avito Jobs |
+| Job Vacancy | Stop Vacancy Publication | Maximum subscription in Avito Jobs |
+| Job Vacancy | Update Vacancy (v2) | Maximum subscription in Avito Jobs |
 | Message | Delete Message | Avito tariff that includes the Messenger API (Maximum for goods; Extended or Maximum for services) |
 | Message | Get Voice Messages | Avito tariff that includes the Messenger API (Maximum for goods; Extended or Maximum for services) |
 | Message | List Messages (v3) | Avito tariff that includes the Messenger API (Maximum for goods; Extended or Maximum for services) |
@@ -155,19 +185,16 @@ Other sections work only for some kinds of accounts or when a service is enabled
 | Advertising Account | an Avito Advertising account and a key created on its API tab (not the key of the Avito profile) |
 | Advertising Campaign | an Avito Advertising account and a key created on its API tab (not the key of the Avito profile) |
 | Call Tracking | Avito call tracking enabled for the account |
+| Car Service Booking | online booking for car services enabled for the account |
 | Commission Promotion | commission promotion (TrxPromo) available for the listing |
 | CPA Auction | the CPA auction in the category of the listing |
 | CPA Target Action | pay-per-target-action (CPA) enabled for the account |
 | Digital Goods Order | digital goods selling enabled for the account |
 | Discount Mailing | discount mailings in the messenger (beta) enabled for the account |
-| Job Application | an Avito Jobs employer account |
-| Job Application Webhook | an Avito Jobs employer account |
-| Job Dictionary | an Avito Jobs employer account |
-| Job Resume | an Avito Jobs employer account |
-| Job Vacancy | an Avito Jobs employer account |
 | Order | orders with Avito Delivery or pickup enabled for the account |
 | Order Label | orders with Avito Delivery or pickup enabled for the account |
 | Real Estate Analytics | real estate listings on the account |
+| Safe Deal Order | Safe Deal for business services enabled for the account |
 | Short-Term Rent | short-term rent listings on the account |
 | Stock | stock management enabled for the account (sellers with Avito Delivery) |
 | Target Action Price | pay-per-target-action (CPA) promotion in the category of the listing |

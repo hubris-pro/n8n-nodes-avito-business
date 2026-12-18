@@ -1,6 +1,6 @@
 {
 	"node": "avito",
-	"source": "snapshot-2026-10-03",
+	"source": "2026-12-18",
 	"resources": [
 		{
 			"value": "account",
@@ -129,6 +129,14 @@
 		{
 			"value": "digitalGoodsOrder",
 			"name": "Digital Goods Order"
+		},
+		{
+			"value": "carServiceBooking",
+			"name": "Car Service Booking"
+		},
+		{
+			"value": "safeDeal",
+			"name": "Safe Deal Order"
 		},
 		{
 			"value": "adsCampaign",
@@ -1000,7 +1008,17 @@
 			],
 			"fields": [
 				{
-					"name": "status",
+					"name": "query",
+					"displayName": "Query",
+					"type": "string",
+					"in": "query",
+					"key": "query",
+					"group": "additionalFields",
+					"default": "",
+					"description": "Search by item title and description. The phrase can be enclosed in double quotes."
+				},
+				{
+					"name": "statusOptions",
 					"displayName": "Status",
 					"type": "options",
 					"in": "query",
@@ -1471,7 +1489,7 @@
 					"key": "sections",
 					"group": "additionalFields",
 					"default": "",
-					"description": "Filter by report sections. Value format: a string of section slugs separated by commas."
+					"description": "Filter by report sections. Value format: a string of section slugs separated by commas. Successfully published items are selected by the values successful and success_published."
 				}
 			],
 			"page": {
@@ -1520,7 +1538,7 @@
 					"key": "sections",
 					"group": "additionalFields",
 					"default": "",
-					"description": "Filter by report sections. Value format: a string of section slugs separated by commas."
+					"description": "Filter by report sections. Value format: a string of section slugs separated by commas. Successfully published items are selected by the values successful and success_published."
 				}
 			],
 			"page": {
@@ -2087,16 +2105,6 @@
 				"messenger:write"
 			],
 			"tariff": "Avito tariff that includes the Messenger API (Maximum for goods; Extended or Maximum for services)",
-			"groups": [
-				{
-					"name": "additionalFields",
-					"displayName": "Additional Fields"
-				},
-				{
-					"name": "message",
-					"displayName": "Message"
-				}
-			],
 			"fields": [
 				{
 					"name": "userId",
@@ -2126,17 +2134,17 @@
 					"type": "string",
 					"in": "body",
 					"key": "message.text",
-					"group": "message",
+					"required": true,
 					"default": "",
 					"description": "Message text (up to 1000 characters)."
 				},
 				{
-					"name": "typeOptions",
+					"name": "type",
 					"displayName": "Type",
 					"type": "options",
 					"in": "body",
 					"key": "type",
-					"group": "additionalFields",
+					"required": true,
 					"default": "text",
 					"options": [
 						{
@@ -2146,6 +2154,9 @@
 					],
 					"description": "Message type."
 				}
+			],
+			"objects": [
+				"message"
 			]
 		},
 		{
@@ -2530,7 +2541,7 @@
 			],
 			"fields": [
 				{
-					"name": "messageString",
+					"name": "message",
 					"displayName": "Message",
 					"type": "string",
 					"in": "body",
@@ -2557,13 +2568,40 @@
 			"value": "createLabels",
 			"name": "Create Labels",
 			"action": "Start generating labels for up to 100 orders",
-			"description": "Creates a task to generate PDF labels for orders (up to 100). Returns a task ID for later status checking and downloading the result. Maximum number of requests per minute - 1000.",
+			"description": "Creates a task to generate PDF labels for orders (up to 100). The optional labelType parameter sets the label type: standard — regular A6, thermal — for a thermal printer, 58 mm wide and 40 mm high.",
 			"method": "POST",
 			"path": "/order-management/1/orders/labels",
 			"write": true,
 			"access": "orders with Avito Delivery or pickup enabled for the account",
 			"rateLimit": 1000,
+			"groups": [
+				{
+					"name": "additionalFields",
+					"displayName": "Additional Fields"
+				}
+			],
 			"fields": [
+				{
+					"name": "labelType",
+					"displayName": "Label Type",
+					"type": "options",
+					"in": "body",
+					"key": "labelType",
+					"group": "additionalFields",
+					"default": "standard",
+					"options": [
+						{
+							"name": "Standard",
+							"value": "standard"
+						},
+						{
+							"name": "Thermal",
+							"value": "thermal",
+							"description": "For a 58×40 mm thermal printer. If the field is missing or null, standard is used"
+						}
+					],
+					"description": "Label type."
+				},
 				{
 					"name": "orderIDs",
 					"displayName": "Order I Ds",
@@ -2581,13 +2619,40 @@
 			"value": "createLabelsExtended",
 			"name": "Create Labels (Up to 1000)",
 			"action": "Start generating labels for up to 1000 orders",
-			"description": "Creates a task to generate PDF labels for orders (up to 1000). Returns a task ID for later status checking and downloading the result. Maximum number of requests per minute - 1.",
+			"description": "Creates a task to generate PDF labels for orders (up to 1000). The optional labelType parameter sets the label type: standard — regular A6, thermal — for a thermal printer, 58 mm wide and 40 mm high.",
 			"method": "POST",
 			"path": "/order-management/1/orders/labels/extended",
 			"write": true,
 			"access": "orders with Avito Delivery or pickup enabled for the account",
 			"rateLimit": 1,
+			"groups": [
+				{
+					"name": "additionalFields",
+					"displayName": "Additional Fields"
+				}
+			],
 			"fields": [
+				{
+					"name": "labelType",
+					"displayName": "Label Type",
+					"type": "options",
+					"in": "body",
+					"key": "labelType",
+					"group": "additionalFields",
+					"default": "standard",
+					"options": [
+						{
+							"name": "Standard",
+							"value": "standard"
+						},
+						{
+							"name": "Thermal",
+							"value": "thermal",
+							"description": "For a 58×40 mm thermal printer. If the field is missing or null, standard is used"
+						}
+					],
+					"description": "Label type."
+				},
 				{
 					"name": "orderIDs",
 					"displayName": "Order I Ds",
@@ -2714,7 +2779,7 @@
 			"value": "listOrders",
 			"name": "List Orders",
 			"action": "List orders",
-			"description": "Get information about orders by status. Maximum number of requests per minute - 500.",
+			"description": "Get information about orders by status. Through the ids field, no more than 20 orders can be fetched per request. Maximum number of requests per minute - 500.",
 			"method": "GET",
 			"path": "/order-management/1/orders",
 			"write": false,
@@ -2735,7 +2800,7 @@
 					"key": "ids",
 					"group": "additionalFields",
 					"default": "",
-					"description": "Order IDs."
+					"description": "Order IDs. No more than 20 orders can be fetched per request."
 				},
 				{
 					"name": "statusesMultiOptions",
@@ -3361,13 +3426,13 @@
 			],
 			"fields": [
 				{
-					"name": "employeeIdString",
-					"displayName": "Employee ID",
+					"name": "employeeOf",
+					"displayName": "Employee Of (Company ID)",
 					"type": "string",
 					"in": "header",
-					"key": "X-Ah-Employee-Id",
+					"key": "X-Employee-Of",
 					"group": "additionalFields",
-					"description": "ID of the employee of the company the request is made for.",
+					"description": "ID of the company an employee works for. Set it when the credential belongs to an employee of the company.",
 					"default": ""
 				},
 				{
@@ -3448,13 +3513,13 @@
 			],
 			"fields": [
 				{
-					"name": "employeeIdString",
-					"displayName": "Employee ID",
+					"name": "employeeOf",
+					"displayName": "Employee Of (Company ID)",
 					"type": "string",
 					"in": "header",
-					"key": "X-Ah-Employee-Id",
+					"key": "X-Employee-Of",
 					"group": "additionalFields",
-					"description": "ID of the employee of the company the request is made for.",
+					"description": "ID of the company an employee works for. Set it when the credential belongs to an employee of the company.",
 					"default": ""
 				},
 				{
@@ -3489,13 +3554,13 @@
 			],
 			"fields": [
 				{
-					"name": "employeeIdString",
-					"displayName": "Employee ID",
+					"name": "employeeOf",
+					"displayName": "Employee Of (Company ID)",
 					"type": "string",
 					"in": "header",
-					"key": "X-Ah-Employee-Id",
+					"key": "X-Employee-Of",
 					"group": "additionalFields",
-					"description": "ID of the employee of the company the request is made for.",
+					"description": "ID of the company an employee works for. Set it when the credential belongs to an employee of the company.",
 					"default": ""
 				},
 				{
@@ -3576,13 +3641,13 @@
 			],
 			"fields": [
 				{
-					"name": "employeeIdString",
-					"displayName": "Employee ID",
+					"name": "employeeOf",
+					"displayName": "Employee Of (Company ID)",
 					"type": "string",
 					"in": "header",
-					"key": "X-Ah-Employee-Id",
+					"key": "X-Employee-Of",
 					"group": "additionalFields",
-					"description": "ID of the employee of the company the request is made for.",
+					"description": "ID of the company an employee works for. Set it when the credential belongs to an employee of the company.",
 					"default": ""
 				}
 			],
@@ -3608,13 +3673,13 @@
 			],
 			"fields": [
 				{
-					"name": "employeeIdString",
-					"displayName": "Employee ID",
+					"name": "employeeOf",
+					"displayName": "Employee Of (Company ID)",
 					"type": "string",
 					"in": "header",
-					"key": "X-Ah-Employee-Id",
+					"key": "X-Employee-Of",
 					"group": "additionalFields",
-					"description": "ID of the employee of the company the request is made for.",
+					"description": "ID of the company an employee works for. Set it when the credential belongs to an employee of the company.",
 					"default": ""
 				},
 				{
@@ -3649,13 +3714,13 @@
 			],
 			"fields": [
 				{
-					"name": "employeeIdString",
-					"displayName": "Employee ID",
+					"name": "employeeOf",
+					"displayName": "Employee Of (Company ID)",
 					"type": "string",
 					"in": "header",
-					"key": "X-Ah-Employee-Id",
+					"key": "X-Employee-Of",
 					"group": "additionalFields",
-					"description": "ID of the employee of the company the request is made for.",
+					"description": "ID of the company an employee works for. Set it when the credential belongs to an employee of the company.",
 					"default": ""
 				},
 				{
@@ -3691,13 +3756,13 @@
 			],
 			"fields": [
 				{
-					"name": "employeeIdString",
-					"displayName": "Employee ID",
+					"name": "employeeOf",
+					"displayName": "Employee Of (Company ID)",
 					"type": "string",
 					"in": "header",
-					"key": "X-Ah-Employee-Id",
+					"key": "X-Employee-Of",
 					"group": "additionalFields",
-					"description": "ID of the employee of the company the request is made for.",
+					"description": "ID of the company an employee works for. Set it when the credential belongs to an employee of the company.",
 					"default": ""
 				},
 				{
@@ -3736,13 +3801,13 @@
 			],
 			"fields": [
 				{
-					"name": "employeeIdString",
-					"displayName": "Employee ID",
+					"name": "employeeOf",
+					"displayName": "Employee Of (Company ID)",
 					"type": "string",
 					"in": "header",
-					"key": "X-Ah-Employee-Id",
+					"key": "X-Employee-Of",
 					"group": "additionalFields",
-					"description": "ID of the employee of the company the request is made for.",
+					"description": "ID of the company an employee works for. Set it when the credential belongs to an employee of the company.",
 					"default": ""
 				},
 				{
@@ -4235,7 +4300,7 @@
 					"description": "Campaign type. Possible types: AS - Autostrategy. The strategy is calculated for a certain number of cars that are for sale. AP - Autopilot."
 				},
 				{
-					"name": "descriptionString",
+					"name": "description",
 					"displayName": "Description",
 					"type": "string",
 					"in": "body",
@@ -4522,7 +4587,7 @@
 					"description": "ID of the active campaign."
 				},
 				{
-					"name": "descriptionString",
+					"name": "description",
 					"displayName": "Description",
 					"type": "string",
 					"in": "body",
@@ -4724,7 +4789,7 @@
 					"description": "Call ID."
 				},
 				{
-					"name": "messageString",
+					"name": "message",
 					"displayName": "Message",
 					"type": "string",
 					"in": "body",
@@ -4768,7 +4833,7 @@
 					"description": "ID of the action the complaint is filed for."
 				},
 				{
-					"name": "messageString",
+					"name": "message",
 					"displayName": "Message",
 					"type": "string",
 					"in": "body",
@@ -5688,7 +5753,7 @@
 			"scopes": [
 				"job:applications"
 			],
-			"access": "an Avito Jobs employer account",
+			"tariff": "Maximum subscription in Avito Jobs",
 			"fields": []
 		},
 		{
@@ -5703,7 +5768,7 @@
 			"scopes": [
 				"job:applications"
 			],
-			"access": "an Avito Jobs employer account",
+			"tariff": "Maximum subscription in Avito Jobs",
 			"fields": [],
 			"list": "webhooks"
 		},
@@ -5719,7 +5784,7 @@
 			"scopes": [
 				"job:applications"
 			],
-			"access": "an Avito Jobs employer account",
+			"tariff": "Maximum subscription in Avito Jobs",
 			"fields": [
 				{
 					"name": "secret",
@@ -5755,7 +5820,7 @@
 			"scopes": [
 				"job:applications"
 			],
-			"access": "an Avito Jobs employer account",
+			"tariff": "Maximum subscription in Avito Jobs",
 			"groups": [
 				{
 					"name": "additionalFields",
@@ -5787,7 +5852,7 @@
 			"scopes": [
 				"job:applications"
 			],
-			"access": "an Avito Jobs employer account",
+			"tariff": "Maximum subscription in Avito Jobs",
 			"groups": [
 				{
 					"name": "additionalFields",
@@ -5851,7 +5916,7 @@
 			"scopes": [
 				"job:applications"
 			],
-			"access": "an Avito Jobs employer account",
+			"tariff": "Maximum subscription in Avito Jobs",
 			"groups": [
 				{
 					"name": "additionalFields",
@@ -5903,7 +5968,7 @@
 			"scopes": [
 				"job:applications"
 			],
-			"access": "an Avito Jobs employer account",
+			"tariff": "Maximum subscription in Avito Jobs",
 			"groups": [
 				{
 					"name": "additionalFields",
@@ -5945,7 +6010,7 @@
 			"scopes": [
 				"job:applications"
 			],
-			"access": "an Avito Jobs employer account",
+			"tariff": "Maximum subscription in Avito Jobs",
 			"groups": [
 				{
 					"name": "additionalFields",
@@ -6036,7 +6101,7 @@
 			"scopes": [
 				"job:applications"
 			],
-			"access": "an Avito Jobs employer account",
+			"tariff": "Maximum subscription in Avito Jobs",
 			"groups": [
 				{
 					"name": "additionalFields",
@@ -6069,7 +6134,7 @@
 			"scopes": [
 				"job:cv"
 			],
-			"access": "an Avito Jobs employer account",
+			"tariff": "Maximum subscription in Avito Jobs",
 			"charges": true,
 			"groups": [
 				{
@@ -6117,14 +6182,14 @@
 			"value": "getResume",
 			"name": "Get Resume",
 			"action": "View resume data",
-			"description": "By default, all fields and params are returned. If only some of the fields are specified, the other fields will be absent from the response.",
+			"description": "By default, all fields and params are returned. If only some of the fields are specified, the other fields will be missing from the response. Photos are returned only with photos=true.",
 			"method": "GET",
 			"path": "/job/v2/resumes/{resume_id}",
 			"write": false,
 			"scopes": [
 				"job:cv"
 			],
-			"access": "an Avito Jobs employer account",
+			"tariff": "Maximum subscription in Avito Jobs",
 			"groups": [
 				{
 					"name": "additionalFields",
@@ -6154,127 +6219,23 @@
 					"description": "Resume ID."
 				},
 				{
-					"name": "fieldsOptions2",
+					"name": "fieldsString",
 					"displayName": "Fields",
-					"type": "options",
+					"type": "string",
 					"in": "query",
 					"key": "fields",
 					"group": "additionalFields",
-					"default": "address_details",
-					"options": [
-						{
-							"name": "Address details",
-							"value": "address_details"
-						},
-						{
-							"name": "Description",
-							"value": "description"
-						},
-						{
-							"name": "Is active",
-							"value": "is_active"
-						},
-						{
-							"name": "Is purchased",
-							"value": "is_purchased"
-						},
-						{
-							"name": "Salary",
-							"value": "salary"
-						},
-						{
-							"name": "Start time",
-							"value": "start_time"
-						},
-						{
-							"name": "Title",
-							"value": "title"
-						},
-						{
-							"name": "Update time",
-							"value": "update_time"
-						},
-						{
-							"name": "URL",
-							"value": "url"
-						}
-					],
+					"default": "",
 					"description": "Main response body fields (multiple values can be specified, comma-separated). All fields are shown by default."
 				},
 				{
-					"name": "paramsOptions",
+					"name": "paramsString",
 					"displayName": "Params",
-					"type": "options",
+					"type": "string",
 					"in": "query",
 					"key": "params",
 					"group": "additionalFields",
-					"default": "ability_to_business_trip",
-					"options": [
-						{
-							"name": "Ability to business trip",
-							"value": "ability_to_business_trip"
-						},
-						{
-							"name": "Address",
-							"value": "address"
-						},
-						{
-							"name": "Age",
-							"value": "age"
-						},
-						{
-							"name": "Business area",
-							"value": "business_area"
-						},
-						{
-							"name": "Driver licence",
-							"value": "driver_licence"
-						},
-						{
-							"name": "Driver licence category",
-							"value": "driver_licence_category"
-						},
-						{
-							"name": "Education",
-							"value": "education"
-						},
-						{
-							"name": "Education list",
-							"value": "education_list"
-						},
-						{
-							"name": "Experience",
-							"value": "experience"
-						},
-						{
-							"name": "Experience list",
-							"value": "experience_list"
-						},
-						{
-							"name": "Language list",
-							"value": "language_list"
-						},
-						{
-							"name": "Moving",
-							"value": "moving"
-						},
-						{
-							"name": "Nationality",
-							"value": "nationality"
-						},
-						{
-							"name": "Pol",
-							"value": "pol"
-						},
-						{
-							"name": "Razreshenie na rabotu v rossii",
-							"value": "razreshenie_na_rabotu_v_rossii"
-						},
-						{
-							"name": "Schedule",
-							"value": "schedule"
-						}
-					],
+					"default": "",
 					"description": "Additional fields included in params (multiple values can be given, comma-separated). All fields are shown by default."
 				},
 				{
@@ -6301,7 +6262,7 @@
 			"scopes": [
 				"job:cv"
 			],
-			"access": "an Avito Jobs employer account",
+			"tariff": "Maximum subscription in Avito Jobs",
 			"groups": [
 				{
 					"name": "additionalFields",
@@ -6331,88 +6292,34 @@
 					"description": "Search cursor (if not specified, a new search is started and its cursor is returned in the response)."
 				},
 				{
-					"name": "fieldsOptions",
+					"name": "fieldsString",
 					"displayName": "Fields",
-					"type": "options",
+					"type": "string",
 					"in": "query",
 					"key": "fields",
 					"group": "additionalFields",
-					"default": "title",
-					"options": [
-						{
-							"name": "Address details",
-							"value": "address_details"
-						},
-						{
-							"name": "Age",
-							"value": "age"
-						},
-						{
-							"name": "Created at",
-							"value": "created_at"
-						},
-						{
-							"name": "Driver licence",
-							"value": "driver_licence"
-						},
-						{
-							"name": "Driver licence category",
-							"value": "driver_licence_category"
-						},
-						{
-							"name": "Driving experience",
-							"value": "driving_experience"
-						},
-						{
-							"name": "Education level",
-							"value": "education_level"
-						},
-						{
-							"name": "Gender",
-							"value": "gender"
-						},
-						{
-							"name": "Is purchased",
-							"value": "is_purchased"
-						},
-						{
-							"name": "Location",
-							"value": "location"
-						},
-						{
-							"name": "Medical book",
-							"value": "medical_book"
-						},
-						{
-							"name": "Nationality",
-							"value": "nationality"
-						},
-						{
-							"name": "Own transport",
-							"value": "own_transport"
-						},
-						{
-							"name": "Salary",
-							"value": "salary"
-						},
-						{
-							"name": "Specialization",
-							"value": "specialization"
-						},
-						{
-							"name": "Title",
-							"value": "title"
-						},
-						{
-							"name": "Total experience",
-							"value": "total_experience"
-						},
-						{
-							"name": "Updated at",
-							"value": "updated_at"
-						}
-					],
-					"description": "Response fields (multiple values can be specified, comma-separated)."
+					"default": "",
+					"description": "Response fields separated by commas. All available fields are returned by default."
+				},
+				{
+					"name": "profession",
+					"displayName": "Profession",
+					"type": "string",
+					"in": "query",
+					"key": "profession",
+					"group": "additionalFields",
+					"default": "",
+					"description": "Profession IDs from the professions directory. From 1 to 100 positive integers separated by commas. By default, resumes with at least one of the given professions are returned. The other filters are applied simultaneously."
+				},
+				{
+					"name": "withInterestProfessions",
+					"displayName": "With Interest Professions",
+					"type": "boolean",
+					"in": "query",
+					"key": "with_interest_professions",
+					"group": "additionalFields",
+					"default": false,
+					"description": "Whether to additionally include in the search results resumes of applicants interested in the professions from profession when true. Professions of interest are determined by which professions' vacancies the applicant viewed most often on Avito Jobs."
 				},
 				{
 					"name": "query",
@@ -6422,40 +6329,37 @@
 					"key": "query",
 					"group": "additionalFields",
 					"default": "",
-					"description": "Search phrase."
+					"description": "Search phrase. If the search engine's word limit is exceeded, the method returns HTTP 400."
 				},
 				{
-					"name": "locationNumber",
+					"name": "locationString",
 					"displayName": "Location",
-					"type": "number",
+					"type": "string",
 					"in": "query",
 					"key": "location",
 					"group": "additionalFields",
-					"default": 0,
-					"integer": true,
-					"description": "Search region ID (multiple values can be specified, comma-separated). The method accepts Region and City entity IDs from the dictionary."
+					"default": "",
+					"description": "ID of the search region (several values can be given separated by commas) The method accepts region and city IDs from the geography directory."
 				},
 				{
 					"name": "metro",
 					"displayName": "Metro",
-					"type": "number",
+					"type": "string",
 					"in": "query",
 					"key": "metro",
 					"group": "additionalFields",
-					"default": 0,
-					"integer": true,
-					"description": "Search subway ID (multiple values can be specified, comma-separated). The method accepts Subway entity IDs from the dictionary."
+					"default": "",
+					"description": "ID of the search metro (several values can be given separated by commas) The method accepts metro station IDs from the geography directory."
 				},
 				{
 					"name": "district",
 					"displayName": "District",
-					"type": "number",
+					"type": "string",
 					"in": "query",
 					"key": "district",
 					"group": "additionalFields",
-					"default": 0,
-					"integer": true,
-					"description": "Search district ID (multiple values can be specified, comma-separated). The method accepts District entity IDs from the dictionary."
+					"default": "",
+					"description": "ID of the search district (several values can be given separated by commas) The method accepts district IDs from the geography directory."
 				},
 				{
 					"name": "radius",
@@ -6470,12 +6374,11 @@
 				{
 					"name": "specialization",
 					"displayName": "Specialization",
-					"type": "number",
+					"type": "string",
 					"in": "query",
 					"key": "specialization",
 					"group": "additionalFields",
-					"default": 0,
-					"integer": true,
+					"default": "",
 					"description": "Field of activity ID (multiple values can be specified, comma-separated). Possible values: - 10166 - IT, internet, telecom - 10167 - Medicine, pharmaceuticals - 10168 - Sales - 10169 - Insurance - 10170 - Transport, logistics - 10171 - Education, science - 10172 - Construction - 10173 -."
 				},
 				{
@@ -6725,12 +6628,11 @@
 				{
 					"name": "nationality",
 					"displayName": "Nationality",
-					"type": "number",
+					"type": "string",
 					"in": "query",
 					"key": "nationality",
 					"group": "additionalFields",
-					"default": 0,
-					"integer": true,
+					"default": "",
 					"description": "Citizenship ID (multiple values can be specified, comma-separated), see."
 				},
 				{
@@ -6903,6 +6805,7 @@
 				"in": "query",
 				"key": "page",
 				"sizeKey": "per_page",
+				"max": 100,
 				"firstPage": 1,
 				"pageCount": "meta.pages"
 			},
@@ -6917,7 +6820,7 @@
 			"method": "GET",
 			"path": "/job/v2/vacancy/dict/{dictionary_id}",
 			"write": false,
-			"access": "an Avito Jobs employer account",
+			"tariff": "Maximum subscription in Avito Jobs",
 			"groups": [
 				{
 					"name": "additionalFields",
@@ -6950,6 +6853,33 @@
 		},
 		{
 			"resource": "jobDictionary",
+			"value": "getValuesByProfession",
+			"name": "Get Values by Profession",
+			"action": "Get allowed field values by profession",
+			"description": "An employer token is required; a subscription with Job API access is not needed. An external client with a ClientCredentials token not linked to an employer gets 403. For each directory value, returns the IDs of the professions for which the vacancy form offers this value when the profession is selected.",
+			"method": "GET",
+			"path": "/job/v2/vacancy/dict/{field}/dependencies",
+			"write": false,
+			"scopes": [
+				"job:vacancy"
+			],
+			"tariff": "Maximum subscription in Avito Jobs",
+			"fields": [
+				{
+					"name": "field",
+					"displayName": "Field",
+					"type": "string",
+					"in": "path",
+					"key": "field",
+					"required": true,
+					"default": "",
+					"description": "Vacancy field name (medical_specialization_ids, vehicle_type, driving_license_category, medical_book or age_preferences)."
+				}
+			],
+			"list": ""
+		},
+		{
+			"resource": "jobDictionary",
 			"value": "listAvailableDictionaries",
 			"name": "List Available Dictionaries",
 			"action": "List available dictionaries",
@@ -6957,7 +6887,7 @@
 			"method": "GET",
 			"path": "/job/v2/vacancy/dict",
 			"write": false,
-			"access": "an Avito Jobs employer account",
+			"tariff": "Maximum subscription in Avito Jobs",
 			"groups": [
 				{
 					"name": "additionalFields",
@@ -6990,7 +6920,7 @@
 			"scopes": [
 				"job:write"
 			],
-			"access": "an Avito Jobs employer account",
+			"tariff": "Maximum subscription in Avito Jobs",
 			"groups": [
 				{
 					"name": "additionalFields",
@@ -7035,14 +6965,14 @@
 			"value": "editVacancy",
 			"name": "Edit Vacancy",
 			"action": "Edit vacancy",
-			"description": "Edits an item in the Vacancies category. You need to buy a tariff in your Avito account.",
+			"description": "Edits an item in the Vacancies category. You need to buy a tariff in your Avito account. Allowed field values for the chosen profession can be obtained from the dependencies directory.",
 			"method": "PUT",
 			"path": "/job/v1/vacancies/{vacancy_id}",
 			"write": true,
 			"scopes": [
 				"job:write"
 			],
-			"access": "an Avito Jobs employer account",
+			"tariff": "Maximum subscription in Avito Jobs",
 			"groups": [
 				{
 					"name": "additionalFields",
@@ -7622,7 +7552,7 @@
 					"description": "Delivery method."
 				},
 				{
-					"name": "descriptionString",
+					"name": "description",
 					"displayName": "Description",
 					"type": "string",
 					"in": "body",
@@ -8136,7 +8066,7 @@
 					]
 				},
 				{
-					"name": "profession",
+					"name": "professionNumber",
 					"displayName": "Profession",
 					"type": "number",
 					"in": "body",
@@ -8485,6 +8415,28 @@
 					"description": "Number of working days per week. The current list of available values can be obtained from the work_days_per_week dictionary via the getDictByID method."
 				},
 				{
+					"name": "workEndTime",
+					"displayName": "Work End Time",
+					"type": "options",
+					"in": "body",
+					"key": "work_end_time",
+					"group": "additionalFields",
+					"default": "before_17",
+					"options": [
+						{
+							"name": "Before 17",
+							"value": "before_17",
+							"description": "Until 17:00"
+						},
+						{
+							"name": "Ne ukazan",
+							"value": "ne_ukazan",
+							"description": "Explicitly \"Not specified\", a separate value, not a clear command. The passed value takes priority over automatic detection from the vacancy text. A missing field and null do not clear the value: the previous one is kept on edit. If there is no value, the current autofill is used. Deleting a saved value via the API is not supported. Examples of invalid values: \"unknown\", \"\", true, 17, [], {}. When they are passed, HTTP 400 is returned and the request is not sent for publication"
+						}
+					],
+					"description": "Working day end time. Optional parameter."
+				},
+				{
 					"name": "workFormat",
 					"displayName": "Work Format",
 					"type": "multiOptions",
@@ -8572,6 +8524,18 @@
 		},
 		{
 			"resource": "jobVacancy",
+			"value": "getGeographyDirectory",
+			"name": "Get Geography Directory",
+			"action": "Get general geography directory",
+			"description": "Returns the full Avito geography directory for Russia: regions, cities, districts, directions, lines and metro stations. Object names are in Russian. A valid AuthorizationCode or ClientCredentials OAuth token is required.",
+			"method": "GET",
+			"path": "/job/v1/geography",
+			"write": false,
+			"tariff": "Maximum subscription in Avito Jobs",
+			"fields": []
+		},
+		{
+			"resource": "jobVacancy",
 			"value": "getVacanciesData",
 			"name": "Get Vacancies Data",
 			"action": "Get vacancies data",
@@ -8582,7 +8546,7 @@
 			"scopes": [
 				"job:vacancy"
 			],
-			"access": "an Avito Jobs employer account",
+			"tariff": "Maximum subscription in Avito Jobs",
 			"groups": [
 				{
 					"name": "additionalFields",
@@ -8860,6 +8824,10 @@
 							"value": "work_days_per_week"
 						},
 						{
+							"name": "Work end time",
+							"value": "work_end_time"
+						},
+						{
 							"name": "Work format",
 							"value": "work_format"
 						},
@@ -8889,7 +8857,7 @@
 			"scopes": [
 				"job:vacancy"
 			],
-			"access": "an Avito Jobs employer account",
+			"tariff": "Maximum subscription in Avito Jobs",
 			"groups": [
 				{
 					"name": "additionalFields",
@@ -8919,7 +8887,7 @@
 					"description": "Vacancy ID."
 				},
 				{
-					"name": "fieldsOptions3",
+					"name": "fieldsOptions",
 					"displayName": "Fields",
 					"type": "options",
 					"in": "query",
@@ -8959,7 +8927,7 @@
 					"description": "Main response body fields (multiple values can be specified, comma-separated). All fields are shown by default."
 				},
 				{
-					"name": "paramsOptions2",
+					"name": "paramsOptions",
 					"displayName": "Params",
 					"type": "options",
 					"in": "query",
@@ -9168,6 +9136,10 @@
 							"value": "work_days_per_week"
 						},
 						{
+							"name": "Work end time",
+							"value": "work_end_time"
+						},
+						{
 							"name": "Work format",
 							"value": "work_format"
 						},
@@ -9196,7 +9168,7 @@
 			"scopes": [
 				"job:write"
 			],
-			"access": "an Avito Jobs employer account",
+			"tariff": "Maximum subscription in Avito Jobs",
 			"groups": [
 				{
 					"name": "additionalFields",
@@ -9228,17 +9200,32 @@
 		},
 		{
 			"resource": "jobVacancy",
+			"value": "listProfessions",
+			"name": "List Professions",
+			"action": "Get professions directory for resume search",
+			"description": "Returns the professions available in the resume search filter on Avito, in the format {professions: [{id, name}]} in ascending ID order. The IDs are used in the profession parameter of the resume search method.",
+			"method": "GET",
+			"path": "/job/v1/resume/professions",
+			"write": false,
+			"scopes": [
+				"job:cv"
+			],
+			"fields": [],
+			"list": "professions"
+		},
+		{
+			"resource": "jobVacancy",
 			"value": "publishVacancyV1",
 			"name": "Publish Vacancy (v1)",
 			"action": "Publish vacancy",
-			"description": "To publish a vacancy, you need to buy a tariff in your Avito account.",
+			"description": "To publish a vacancy, you need to buy a tariff in your Avito account. Allowed field values for the chosen profession can be obtained from the dependencies directory.",
 			"method": "POST",
 			"path": "/job/v1/vacancies",
 			"write": true,
 			"scopes": [
 				"job:write"
 			],
-			"access": "an Avito Jobs employer account",
+			"tariff": "Maximum subscription in Avito Jobs",
 			"charges": true,
 			"groups": [
 				{
@@ -9822,7 +9809,7 @@
 					"description": "Delivery method."
 				},
 				{
-					"name": "descriptionString",
+					"name": "description",
 					"displayName": "Description",
 					"type": "string",
 					"in": "body",
@@ -10346,7 +10333,7 @@
 					]
 				},
 				{
-					"name": "profession",
+					"name": "professionNumber",
 					"displayName": "Profession",
 					"type": "number",
 					"in": "body",
@@ -10722,6 +10709,28 @@
 					"description": "Number of working days per week. The current list of available values can be obtained from the work_days_per_week dictionary via the getDictByID method."
 				},
 				{
+					"name": "workEndTime",
+					"displayName": "Work End Time",
+					"type": "options",
+					"in": "body",
+					"key": "work_end_time",
+					"group": "additionalFields",
+					"default": "before_17",
+					"options": [
+						{
+							"name": "Before 17",
+							"value": "before_17",
+							"description": "Until 17:00"
+						},
+						{
+							"name": "Ne ukazan",
+							"value": "ne_ukazan",
+							"description": "Explicitly \"Not specified\", a separate value, not a clear command. The passed value takes priority over automatic detection from the vacancy text. A missing field and null do not clear the value: the previous one is kept on edit. If there is no value, the current autofill is used. Deleting a saved value via the API is not supported. Examples of invalid values: \"unknown\", \"\", true, 17, [], {}. When they are passed, HTTP 400 is returned and the request is not sent for publication"
+						}
+					],
+					"description": "Working day end time. Optional parameter."
+				},
+				{
 					"name": "workFormat",
 					"displayName": "Work Format",
 					"type": "multiOptions",
@@ -10816,14 +10825,14 @@
 			"value": "publishVacancyV2",
 			"name": "Publish Vacancy (v2)",
 			"action": "Publish vacancy (v2)",
-			"description": "To publish a vacancy, you need to purchase a tariff in your Avito account. To check the publication status, use the returned ID in the status retrieval method.",
+			"description": "To publish a vacancy, you need to buy a tariff in your Avito account. To check the publication status, use the returned ID in the status method. Allowed field values for the chosen profession can be obtained from the dependencies directory.",
 			"method": "POST",
 			"path": "/job/v2/vacancies",
 			"write": true,
 			"scopes": [
 				"job:write"
 			],
-			"access": "an Avito Jobs employer account",
+			"tariff": "Maximum subscription in Avito Jobs",
 			"charges": true,
 			"groups": [
 				{
@@ -11343,7 +11352,7 @@
 					"description": "Delivery method."
 				},
 				{
-					"name": "descriptionString",
+					"name": "description",
 					"displayName": "Description",
 					"type": "string",
 					"in": "body",
@@ -11935,7 +11944,7 @@
 					"description": "Payment frequency. Possible values."
 				},
 				{
-					"name": "profession",
+					"name": "professionNumber",
 					"displayName": "Profession",
 					"type": "number",
 					"in": "body",
@@ -12332,6 +12341,28 @@
 					"description": "Number of working days per week. The current list of available values can be obtained from the work_days_per_week dictionary via the getDictByID method."
 				},
 				{
+					"name": "workEndTime",
+					"displayName": "Work End Time",
+					"type": "options",
+					"in": "body",
+					"key": "work_end_time",
+					"group": "additionalFields",
+					"default": "before_17",
+					"options": [
+						{
+							"name": "Before 17",
+							"value": "before_17",
+							"description": "Until 17:00"
+						},
+						{
+							"name": "Ne ukazan",
+							"value": "ne_ukazan",
+							"description": "Explicitly \"Not specified\", a separate value, not a clear command. The passed value takes priority over automatic detection from the vacancy text. A missing field and null do not clear the value: the previous one is kept on edit. If there is no value, the current autofill is used. Deleting a saved value via the API is not supported. Examples of invalid values: \"unknown\", \"\", true, 17, [], {}. When they are passed, HTTP 400 is returned and the request is not sent for publication"
+						}
+					],
+					"description": "Working day end time. Optional parameter."
+				},
+				{
 					"name": "workFormat",
 					"displayName": "Work Format",
 					"type": "multiOptions",
@@ -12429,7 +12460,7 @@
 			"scopes": [
 				"job:write"
 			],
-			"access": "an Avito Jobs employer account",
+			"tariff": "Maximum subscription in Avito Jobs",
 			"charges": true,
 			"groups": [
 				{
@@ -12501,7 +12532,7 @@
 			"scopes": [
 				"job:vacancy"
 			],
-			"access": "an Avito Jobs employer account",
+			"tariff": "Maximum subscription in Avito Jobs",
 			"rateLimit": 120,
 			"groups": [
 				{
@@ -12519,7 +12550,7 @@
 					"group": "additionalFields",
 					"default": 0,
 					"integer": true,
-					"description": "Search region ID (multiple values can be specified, comma-separated). The method accepts Region and City entity IDs from the dictionary."
+					"description": "ID of the search region (several values can be given separated by commas) The method accepts region and city IDs from the geography directory."
 				},
 				{
 					"name": "businessArea",
@@ -12585,7 +12616,7 @@
 			"scopes": [
 				"job:write"
 			],
-			"access": "an Avito Jobs employer account",
+			"tariff": "Maximum subscription in Avito Jobs",
 			"groups": [
 				{
 					"name": "additionalFields",
@@ -12632,14 +12663,14 @@
 			"value": "updateVacancyV2",
 			"name": "Update Vacancy (v2)",
 			"action": "Update vacancy (v2)",
-			"description": "Edits an item in the Vacancies category. You need to buy a tariff in your Avito account.",
+			"description": "Edits an item in the Vacancies category. You need to buy a tariff in your Avito account. Allowed field values for the chosen profession can be obtained from the dependencies directory.",
 			"method": "POST",
 			"path": "/job/v2/vacancies/update/{vacancy_uuid}",
 			"write": true,
 			"scopes": [
 				"job:write"
 			],
-			"access": "an Avito Jobs employer account",
+			"tariff": "Maximum subscription in Avito Jobs",
 			"groups": [
 				{
 					"name": "additionalFields",
@@ -13168,7 +13199,7 @@
 					"description": "Delivery method."
 				},
 				{
-					"name": "descriptionString",
+					"name": "description",
 					"displayName": "Description",
 					"type": "string",
 					"in": "body",
@@ -13760,7 +13791,7 @@
 					"description": "Payment frequency. Possible values."
 				},
 				{
-					"name": "profession",
+					"name": "professionNumber",
 					"displayName": "Profession",
 					"type": "number",
 					"in": "body",
@@ -14155,6 +14186,28 @@
 					"group": "additionalFields",
 					"default": "",
 					"description": "Number of working days per week. The current list of available values can be obtained from the work_days_per_week dictionary via the getDictByID method."
+				},
+				{
+					"name": "workEndTime",
+					"displayName": "Work End Time",
+					"type": "options",
+					"in": "body",
+					"key": "work_end_time",
+					"group": "additionalFields",
+					"default": "before_17",
+					"options": [
+						{
+							"name": "Before 17",
+							"value": "before_17",
+							"description": "Until 17:00"
+						},
+						{
+							"name": "Ne ukazan",
+							"value": "ne_ukazan",
+							"description": "Explicitly \"Not specified\", a separate value, not a clear command. The passed value takes priority over automatic detection from the vacancy text. A missing field and null do not clear the value: the previous one is kept on edit. If there is no value, the current autofill is used. Deleting a saved value via the API is not supported. Examples of invalid values: \"unknown\", \"\", true, 17, [], {}. When they are passed, HTTP 400 is returned and the request is not sent for publication"
+						}
+					],
+					"description": "Working day end time. Optional parameter."
 				},
 				{
 					"name": "workFormat",
@@ -15077,6 +15130,51 @@
 		},
 		{
 			"resource": "digitalGoodsOrder",
+			"value": "calculateSpecialOfferPrice",
+			"name": "Calculate Special Offer Price",
+			"action": "Calculate special offer price",
+			"description": "Pre-calculates the commission and the seller's payout for a special offer. The final commission and payout are shown in the order. The chat must be registered in the digital goods service for the given item.",
+			"method": "POST",
+			"path": "/digital-goods/v1/calculate-personal-offer-price",
+			"write": false,
+			"access": "digital goods selling enabled for the account",
+			"fields": [
+				{
+					"name": "chatId",
+					"displayName": "Chat ID",
+					"type": "string",
+					"in": "body",
+					"key": "chatID",
+					"required": true,
+					"default": "",
+					"description": "ID of the chat between the buyer and the seller."
+				},
+				{
+					"name": "itemId",
+					"displayName": "Item ID",
+					"type": "number",
+					"in": "body",
+					"key": "itemID",
+					"required": true,
+					"default": 0,
+					"integer": true,
+					"description": "ID of the seller's item."
+				},
+				{
+					"name": "price",
+					"displayName": "Price",
+					"type": "number",
+					"in": "body",
+					"key": "price",
+					"required": true,
+					"default": 0,
+					"integer": true,
+					"description": "Special offer price in kopecks."
+				}
+			]
+		},
+		{
+			"resource": "digitalGoodsOrder",
 			"value": "cancelOrderAsSeller",
 			"name": "Cancel Order as Seller",
 			"action": "Cancel order as seller",
@@ -15096,6 +15194,52 @@
 					"required": true,
 					"default": "",
 					"description": "Digital order ID."
+				}
+			]
+		},
+		{
+			"resource": "digitalGoodsOrder",
+			"value": "createPersonalOffer",
+			"name": "Create Personal Offer",
+			"action": "Create personal offer",
+			"description": "Creates a personal offer for the buyer in a chat on the current seller's item. The chat must be registered in the digital goods service. The buyer is determined by the chat registration for the given item.",
+			"method": "POST",
+			"path": "/digital-goods/v1/personal-offers",
+			"write": true,
+			"access": "digital goods selling enabled for the account",
+			"rateLimit": 10,
+			"fields": [
+				{
+					"name": "chatId",
+					"displayName": "Chat ID",
+					"type": "string",
+					"in": "body",
+					"key": "chatID",
+					"required": true,
+					"default": "",
+					"description": "ID of the chat between the buyer and the seller."
+				},
+				{
+					"name": "itemId",
+					"displayName": "Item ID",
+					"type": "number",
+					"in": "body",
+					"key": "itemID",
+					"required": true,
+					"default": 0,
+					"integer": true,
+					"description": "ID of the seller's item."
+				},
+				{
+					"name": "price",
+					"displayName": "Price",
+					"type": "number",
+					"in": "body",
+					"key": "price",
+					"required": true,
+					"default": 0,
+					"integer": true,
+					"description": "Price in kopecks."
 				}
 			]
 		},
@@ -15122,7 +15266,7 @@
 					"description": "Digital order ID."
 				},
 				{
-					"name": "descriptionString",
+					"name": "description",
 					"displayName": "Description",
 					"type": "string",
 					"in": "body",
@@ -15285,7 +15429,8 @@
 							"value": "sent"
 						}
 					],
-					"description": "Filter by order status."
+					"description": "Filter by order status.",
+					"csv": true
 				},
 				{
 					"name": "createdAtFrom",
@@ -15339,7 +15484,8 @@
 					"key": "item_ids",
 					"group": "additionalFields",
 					"default": "",
-					"description": "Filter by item IDs."
+					"description": "Filter by item IDs.",
+					"csv": true
 				},
 				{
 					"name": "buyerIds",
@@ -15349,7 +15495,8 @@
 					"key": "buyer_ids",
 					"group": "additionalFields",
 					"default": "",
-					"description": "Filter by buyer IDs."
+					"description": "Filter by buyer IDs.",
+					"csv": true
 				}
 			],
 			"page": {
@@ -15444,16 +15591,895 @@
 			"fields": []
 		},
 		{
+			"resource": "carServiceBooking",
+			"value": "getBooking",
+			"name": "Get Booking",
+			"action": "Get booking request details",
+			"description": "Returns the data of the authorized car service's booking request. The client's name and phone may be null if contact details are unavailable.",
+			"method": "GET",
+			"path": "/carservice/v1/bookings/{bookingId}/info",
+			"write": false,
+			"scopes": [
+				"carservice:booking"
+			],
+			"access": "online booking for car services enabled for the account",
+			"fields": [
+				{
+					"name": "bookingId",
+					"displayName": "Booking ID",
+					"type": "string",
+					"in": "path",
+					"key": "bookingId",
+					"required": true,
+					"default": "",
+					"description": "Booking request ID from the list of booking requests or from a notification."
+				}
+			]
+		},
+		{
+			"resource": "carServiceBooking",
+			"value": "getWebhookPublicKey",
+			"name": "Get Webhook Public Key",
+			"action": "Get public key for signature verification",
+			"description": "Returns the public RSA key for verifying webhooks and its caching time. It is a PEM with the BEGIN PUBLIC KEY header. Cache the key for no longer than ttl seconds; if ttl = 0, do not cache it.",
+			"method": "GET",
+			"path": "/carservice/v1/bookings/sub/cert",
+			"write": false,
+			"scopes": [
+				"carservice:booking"
+			],
+			"access": "online booking for car services enabled for the account",
+			"fields": []
+		},
+		{
+			"resource": "carServiceBooking",
+			"value": "listBookings",
+			"name": "List Bookings",
+			"action": "List booking requests",
+			"description": "Returns the authorized car service's booking requests from newest to oldest. The list includes requests with an integration status. For the next page, pass the ID of the last booking request from the previous response in last.",
+			"method": "GET",
+			"path": "/carservice/v1/bookings",
+			"write": false,
+			"scopes": [
+				"carservice:booking"
+			],
+			"access": "online booking for car services enabled for the account",
+			"fields": [],
+			"page": {
+				"kind": "cursor",
+				"in": "query",
+				"key": "last",
+				"sizeKey": "limit",
+				"nextFrom": "id"
+			},
+			"list": ""
+		},
+		{
+			"resource": "carServiceBooking",
+			"value": "subscribe",
+			"name": "Subscribe to Bookings (Webhook)",
+			"action": "Subscribe to new booking request notifications",
+			"description": "Creates a subscription for the authorized car service account. An account can have only one active subscription: a repeated call replaces the URL, including when the subscription was created by another application.",
+			"method": "POST",
+			"path": "/carservice/v1/bookings/sub/subscribe",
+			"write": true,
+			"scopes": [
+				"carservice:booking"
+			],
+			"access": "online booking for car services enabled for the account",
+			"fields": [
+				{
+					"name": "url",
+					"displayName": "URL",
+					"type": "string",
+					"in": "body",
+					"key": "url",
+					"required": true,
+					"default": "",
+					"description": "Absolute HTTPS address of the webhook handler, without login, password or fragment (#). All IP addresses of the domain must be public; local, private and other non-public addresses are not supported."
+				}
+			]
+		},
+		{
+			"resource": "carServiceBooking",
+			"value": "unsubscribe",
+			"name": "Unsubscribe From Bookings (Webhook)",
+			"action": "Delete new booking request subscription",
+			"description": "Deletes the active subscription of the authorized car service account. Deleting a missing subscription again is not an error. Pass an empty JSON object {}.",
+			"method": "POST",
+			"path": "/carservice/v1/bookings/sub/unsubscribe",
+			"write": true,
+			"scopes": [
+				"carservice:booking"
+			],
+			"access": "online booking for car services enabled for the account",
+			"fields": [
+				{
+					"name": "requestBody",
+					"displayName": "Body",
+					"type": "json",
+					"in": "body",
+					"key": "",
+					"jsonKind": "object",
+					"required": true,
+					"default": "{}",
+					"example": ""
+				}
+			]
+		},
+		{
+			"resource": "carServiceBooking",
+			"value": "updateBooking",
+			"name": "Update Booking",
+			"action": "Update the status and data of a booking request",
+			"description": "Updates the authorized car service's booking request. Allowed status changes: Resending the current status is allowed, including to update data. Repeating an identical request does not change the booking request again.",
+			"method": "POST",
+			"path": "/carservice/v1/bookings/{bookingId}",
+			"write": true,
+			"scopes": [
+				"carservice:booking"
+			],
+			"access": "online booking for car services enabled for the account",
+			"groups": [
+				{
+					"name": "additionalFields",
+					"displayName": "Additional Fields"
+				},
+				{
+					"name": "order",
+					"displayName": "Order"
+				}
+			],
+			"fields": [
+				{
+					"name": "bookingId",
+					"displayName": "Booking ID",
+					"type": "string",
+					"in": "path",
+					"key": "bookingId",
+					"required": true,
+					"default": "",
+					"description": "Booking request ID from the list of booking requests or from a notification."
+				},
+				{
+					"name": "delayToFrom",
+					"displayName": "Delay To From",
+					"type": "dateTime",
+					"in": "body",
+					"key": "delay_to_from",
+					"group": "additionalFields",
+					"default": "",
+					"dateFormat": "date",
+					"description": "Start of the reschedule. Pass both boundaries together for any allowed status. Format YYYY-MM-DD (00:00 UTC) or RFC 3339 with a time zone."
+				},
+				{
+					"name": "delayToTo",
+					"displayName": "Delay To To",
+					"type": "dateTime",
+					"in": "body",
+					"key": "delay_to_to",
+					"group": "additionalFields",
+					"default": "",
+					"dateFormat": "date",
+					"description": "End of the reschedule. Must not be earlier than the start. Omitting both boundaries keeps the interval. Format YYYY-MM-DD (00:00 UTC) or RFC 3339 with a time zone."
+				},
+				{
+					"name": "orderAddress",
+					"displayName": "Order Address",
+					"type": "string",
+					"in": "body",
+					"key": "order.address",
+					"group": "order",
+					"default": "",
+					"description": "Address of the car service that performed the work."
+				},
+				{
+					"name": "orderCarBrand",
+					"displayName": "Car Brand",
+					"type": "string",
+					"in": "body",
+					"key": "order.car.brand",
+					"group": "order",
+					"default": "",
+					"description": "Car make."
+				},
+				{
+					"name": "orderCarGeneration",
+					"displayName": "Car Generation",
+					"type": "string",
+					"in": "body",
+					"key": "order.car.generation",
+					"group": "order",
+					"default": "",
+					"description": "Car generation."
+				},
+				{
+					"name": "orderCarMileage",
+					"displayName": "Car Mileage",
+					"type": "number",
+					"in": "body",
+					"key": "order.car.mileage",
+					"group": "order",
+					"default": 0,
+					"integer": true,
+					"description": "Mileage in kilometers."
+				},
+				{
+					"name": "orderCarModel",
+					"displayName": "Car Model",
+					"type": "string",
+					"in": "body",
+					"key": "order.car.model",
+					"group": "order",
+					"default": "",
+					"description": "Car model."
+				},
+				{
+					"name": "orderCarModification",
+					"displayName": "Car Modification",
+					"type": "string",
+					"in": "body",
+					"key": "order.car.modification",
+					"group": "order",
+					"default": "",
+					"description": "Car modification."
+				},
+				{
+					"name": "orderCarNextMaintenance",
+					"displayName": "Car Next Maintenance",
+					"type": "dateTime",
+					"in": "body",
+					"key": "order.car.next_maintenance",
+					"group": "order",
+					"default": "",
+					"dateFormat": "date",
+					"description": "Date of the next maintenance in YYYY-MM-DD format."
+				},
+				{
+					"name": "orderCarRegNumber",
+					"displayName": "Car Reg Number",
+					"type": "string",
+					"in": "body",
+					"key": "order.car.reg_number",
+					"group": "order",
+					"default": "",
+					"description": "State registration number; a non-empty value of up to 8192 bytes."
+				},
+				{
+					"name": "orderCarVin",
+					"displayName": "Car VIN",
+					"type": "string",
+					"in": "body",
+					"key": "order.car.vin",
+					"group": "order",
+					"default": "",
+					"description": "Car VIN; a non-empty value of up to 8192 bytes."
+				},
+				{
+					"name": "orderDate",
+					"displayName": "Order Date",
+					"type": "dateTime",
+					"in": "body",
+					"key": "order.date",
+					"group": "order",
+					"default": "",
+					"dateFormat": "date",
+					"description": "Work order date in YYYY-MM-DD format."
+				},
+				{
+					"name": "orderOrderId",
+					"displayName": "Order Order ID",
+					"type": "string",
+					"in": "body",
+					"key": "order.order_id",
+					"group": "order",
+					"default": "",
+					"description": "Work order number in the car service's system."
+				},
+				{
+					"name": "orderParts",
+					"displayName": "Order Parts",
+					"type": "fixedCollection",
+					"in": "body",
+					"key": "order.parts",
+					"group": "order",
+					"description": "Parts and consumables used.",
+					"default": {},
+					"children": [
+						{
+							"name": "name",
+							"displayName": "Name",
+							"type": "string",
+							"in": "body",
+							"key": "name",
+							"default": "",
+							"description": "Part name."
+						},
+						{
+							"name": "number",
+							"displayName": "Number",
+							"type": "string",
+							"in": "body",
+							"key": "number",
+							"default": "",
+							"description": "Part number."
+						},
+						{
+							"name": "price",
+							"displayName": "Price",
+							"type": "number",
+							"in": "body",
+							"key": "price",
+							"default": 0,
+							"integer": true,
+							"description": "Cost in kopecks."
+						},
+						{
+							"name": "qty",
+							"displayName": "Qty",
+							"type": "number",
+							"in": "body",
+							"key": "qty",
+							"default": 0,
+							"description": "Quantity."
+						},
+						{
+							"name": "vendor",
+							"displayName": "Vendor",
+							"type": "string",
+							"in": "body",
+							"key": "vendor",
+							"default": "",
+							"description": "Part manufacturer."
+						}
+					]
+				},
+				{
+					"name": "orderServices",
+					"displayName": "Order Services",
+					"type": "fixedCollection",
+					"in": "body",
+					"key": "order.services",
+					"group": "order",
+					"description": "Work performed.",
+					"default": {},
+					"children": [
+						{
+							"name": "id",
+							"displayName": "ID",
+							"type": "string",
+							"in": "body",
+							"key": "id",
+							"default": "",
+							"description": "Work ID in the car service's system."
+						},
+						{
+							"name": "name",
+							"displayName": "Name",
+							"type": "string",
+							"in": "body",
+							"key": "name",
+							"default": "",
+							"description": "Work name."
+						},
+						{
+							"name": "price",
+							"displayName": "Price",
+							"type": "number",
+							"in": "body",
+							"key": "price",
+							"default": 0,
+							"integer": true,
+							"description": "Cost in kopecks."
+						},
+						{
+							"name": "qty",
+							"displayName": "Qty",
+							"type": "number",
+							"in": "body",
+							"key": "qty",
+							"default": 0,
+							"description": "Quantity."
+						},
+						{
+							"name": "type",
+							"displayName": "Type",
+							"type": "string",
+							"in": "body",
+							"key": "type",
+							"default": "",
+							"description": "Work type in the car service's system, for example maintenance."
+						}
+					]
+				},
+				{
+					"name": "serviceIssueDescription",
+					"displayName": "Service Issue Description",
+					"type": "string",
+					"in": "body",
+					"key": "service_issue_description",
+					"group": "additionalFields",
+					"default": "",
+					"description": "Problem description from the service station for any allowed status. Omitting it or null keeps the text; an empty string clears it."
+				},
+				{
+					"name": "status",
+					"displayName": "Status",
+					"type": "options",
+					"in": "body",
+					"key": "status",
+					"required": true,
+					"default": "new",
+					"options": [
+						{
+							"name": "Accepted",
+							"value": "accepted",
+							"description": "Accepted"
+						},
+						{
+							"name": "Completed",
+							"value": "completed",
+							"description": "Completed"
+						},
+						{
+							"name": "Delayed",
+							"value": "delayed",
+							"description": "Postponed"
+						},
+						{
+							"name": "New",
+							"value": "new"
+						},
+						{
+							"name": "Rejected",
+							"value": "rejected",
+							"description": "Rejected. completed and rejected are final statuses"
+						}
+					],
+					"description": "Booking request status."
+				}
+			]
+		},
+		{
+			"resource": "carServiceBooking",
+			"value": "updateSettings",
+			"name": "Update Settings",
+			"action": "Turn online booking and the robot call on or off",
+			"description": "Sets the settings of the account determined by the access token. Both flags are required and can take independent values. Setting the same values again returns a successful response.",
+			"method": "POST",
+			"path": "/carservice/v1/settings",
+			"write": true,
+			"scopes": [
+				"carservice:booking"
+			],
+			"access": "online booking for car services enabled for the account",
+			"fields": [
+				{
+					"name": "onlineBookingEnabled",
+					"displayName": "Online Booking Enabled",
+					"type": "boolean",
+					"in": "body",
+					"key": "online_booking_enabled",
+					"required": true,
+					"default": false,
+					"description": "Whether online booking is enabled for the car service account."
+				},
+				{
+					"name": "robotCallEnabled",
+					"displayName": "Robot Call Enabled",
+					"type": "boolean",
+					"in": "body",
+					"key": "robot_call_enabled",
+					"required": true,
+					"default": false,
+					"description": "Whether the robot call about new booking requests is enabled."
+				}
+			]
+		},
+		{
+			"resource": "safeDeal",
+			"value": "changeOrderStatus",
+			"name": "Change Order Status",
+			"action": "Change order status",
+			"description": "Pass one command in the business field. The response contains the actual status. If attachments are still being checked, the status may change later. If the check rejects an attachment, the order stays in progress or goes back for rework.",
+			"method": "POST",
+			"path": "/safedeal/1/orders/{orderId}/status",
+			"write": true,
+			"access": "Safe Deal for business services enabled for the account",
+			"fields": [
+				{
+					"name": "orderIdNumber",
+					"displayName": "Order ID",
+					"type": "number",
+					"in": "path",
+					"key": "orderId",
+					"required": true,
+					"default": 0,
+					"integer": true,
+					"description": "Order ID from the creation response or from a webhook."
+				},
+				{
+					"name": "business",
+					"displayName": "Business",
+					"type": "json",
+					"in": "body",
+					"key": "business",
+					"jsonKind": "object",
+					"required": true,
+					"description": "Pass exactly one command.",
+					"default": "{}",
+					"example": ""
+				}
+			]
+		},
+		{
+			"resource": "safeDeal",
+			"value": "createOrder",
+			"name": "Create Order",
+			"action": "Create order",
+			"description": "Creates an order on the contractor's terms. The chatId field links the order to the chat between the contractor and the customer. A chat can have only one active order. If the response is lost, repeat the same request with the same idempotency key.",
+			"method": "POST",
+			"path": "/safedeal/1/orders",
+			"write": true,
+			"access": "Safe Deal for business services enabled for the account",
+			"fields": [
+				{
+					"name": "businessDeadlineDaysDeadlineDays",
+					"displayName": "Deadline Days Deadline Days",
+					"type": "number",
+					"in": "body",
+					"key": "business.deadlineDays.deadlineDays",
+					"required": true,
+					"default": 0,
+					"integer": true,
+					"description": "Work deadline in days."
+				},
+				{
+					"name": "businessDeadlineDaysDescription",
+					"displayName": "Deadline Days Description",
+					"type": "string",
+					"in": "body",
+					"key": "business.deadlineDays.description",
+					"required": true,
+					"default": "",
+					"description": "What the contractor will do and what result the customer will receive."
+				},
+				{
+					"name": "businessDeadlineDaysName",
+					"displayName": "Deadline Days Name",
+					"type": "string",
+					"in": "body",
+					"key": "business.deadlineDays.name",
+					"required": true,
+					"default": "",
+					"description": "Order title for the customer."
+				},
+				{
+					"name": "businessDeadlineDaysPrice",
+					"displayName": "Deadline Days Price",
+					"type": "number",
+					"in": "body",
+					"key": "business.deadlineDays.price",
+					"required": true,
+					"default": 0,
+					"integer": true,
+					"description": "Price of the work in kopecks, from 100 to 100,000 rubles."
+				},
+				{
+					"name": "businessDescription",
+					"displayName": "Business Description",
+					"type": "string",
+					"in": "body",
+					"key": "business.description",
+					"required": true,
+					"default": "",
+					"description": "What the contractor will do and what result the customer will receive. From 20 to 5120 characters, not counting spaces at the edges."
+				},
+				{
+					"name": "businessName",
+					"displayName": "Business Name",
+					"type": "string",
+					"in": "body",
+					"key": "business.name",
+					"required": true,
+					"default": "",
+					"description": "Order title for the customer. From 10 to 50 characters, not counting spaces at the edges."
+				},
+				{
+					"name": "businessPriceDeadlineDays",
+					"displayName": "Price Deadline Days",
+					"type": "number",
+					"in": "body",
+					"key": "business.price.deadlineDays",
+					"required": true,
+					"default": 0,
+					"integer": true,
+					"description": "Work deadline in days."
+				},
+				{
+					"name": "businessPriceDescription",
+					"displayName": "Price Description",
+					"type": "string",
+					"in": "body",
+					"key": "business.price.description",
+					"required": true,
+					"default": "",
+					"description": "What the contractor will do and what result the customer will receive."
+				},
+				{
+					"name": "businessPriceName",
+					"displayName": "Price Name",
+					"type": "string",
+					"in": "body",
+					"key": "business.price.name",
+					"required": true,
+					"default": "",
+					"description": "Order title for the customer."
+				},
+				{
+					"name": "businessPricePrice",
+					"displayName": "Price Price",
+					"type": "number",
+					"in": "body",
+					"key": "business.price.price",
+					"required": true,
+					"default": 0,
+					"integer": true,
+					"description": "Price of the work in kopecks, from 100 to 100,000 rubles."
+				},
+				{
+					"name": "chatId",
+					"displayName": "Chat ID",
+					"type": "string",
+					"in": "body",
+					"key": "chatId",
+					"required": true,
+					"default": "",
+					"description": "ID of the existing chat between the contractor and the customer on Avito."
+				},
+				{
+					"name": "idempotencyKey",
+					"displayName": "Idempotency Key",
+					"type": "string",
+					"in": "body",
+					"key": "idempotencyKey",
+					"required": true,
+					"default": "",
+					"description": "UUID version 7 for a single order creation attempt. Keep it when retrying the request after a failure."
+				}
+			],
+			"objects": [
+				"business",
+				"business.deadlineDays",
+				"business.price"
+			]
+		},
+		{
+			"resource": "safeDeal",
+			"value": "getOrder",
+			"name": "Get Order",
+			"action": "Get order",
+			"description": "Returns the terms, current status and history of an order available to the contractor. Request the order after a notification or when you need to check the result of a change.",
+			"method": "GET",
+			"path": "/safedeal/1/orders/{orderId}",
+			"write": false,
+			"access": "Safe Deal for business services enabled for the account",
+			"groups": [
+				{
+					"name": "additionalFields",
+					"displayName": "Additional Fields"
+				}
+			],
+			"fields": [
+				{
+					"name": "orderIdNumber",
+					"displayName": "Order ID",
+					"type": "number",
+					"in": "path",
+					"key": "orderId",
+					"required": true,
+					"default": 0,
+					"integer": true,
+					"description": "Order ID from the creation response or from a webhook."
+				},
+				{
+					"name": "scenario",
+					"displayName": "Scenario",
+					"type": "options",
+					"in": "query",
+					"key": "scenario",
+					"group": "additionalFields",
+					"default": "business",
+					"options": [
+						{
+							"name": "Business",
+							"value": "business"
+						}
+					],
+					"description": "For a business services order, the parameter can be omitted."
+				}
+			]
+		},
+		{
+			"resource": "safeDeal",
+			"value": "subscribe",
+			"name": "Subscribe to Status Changes (Webhook)",
+			"action": "Subscribe to status changes",
+			"description": "A profile can have one active address. When the same URL is registered again, a new secret for signature verification is returned. To change the address, first unsubscribe.",
+			"method": "POST",
+			"path": "/safedeal/1/webhook",
+			"write": true,
+			"access": "Safe Deal for business services enabled for the account",
+			"fields": [
+				{
+					"name": "url",
+					"displayName": "URL",
+					"type": "string",
+					"in": "body",
+					"key": "url",
+					"required": true,
+					"default": "",
+					"description": "Publicly accessible HTTPS address of the handler, up to 2048 bytes, without credentials or fragment."
+				}
+			]
+		},
+		{
+			"resource": "safeDeal",
+			"value": "unsubscribe",
+			"name": "Unsubscribe From Status Changes (Webhook)",
+			"action": "Disable webhook",
+			"description": "Disables the profile's subscription. A repeated call also succeeds. A notification whose sending has already started may arrive after disabling.",
+			"method": "POST",
+			"path": "/safedeal/1/webhook/unsubscribe",
+			"write": true,
+			"access": "Safe Deal for business services enabled for the account",
+			"fields": []
+		},
+		{
+			"resource": "safeDeal",
+			"value": "updateOrderTerms",
+			"name": "Update Order Terms",
+			"action": "Update order terms",
+			"description": "Pass all terms, including those you want to keep. Changes are available in the statuses created, moderation_approved and moderation_rejected. New terms may require re-moderation.",
+			"method": "POST",
+			"path": "/safedeal/1/orders/{orderId}",
+			"write": true,
+			"access": "Safe Deal for business services enabled for the account",
+			"fields": [
+				{
+					"name": "orderIdNumber",
+					"displayName": "Order ID",
+					"type": "number",
+					"in": "path",
+					"key": "orderId",
+					"required": true,
+					"default": 0,
+					"integer": true,
+					"description": "Order ID from the creation response or from a webhook."
+				},
+				{
+					"name": "businessDeadlineDays",
+					"displayName": "Business Deadline Days",
+					"type": "number",
+					"in": "body",
+					"key": "business.deadlineDays",
+					"required": true,
+					"default": 0,
+					"integer": true,
+					"description": "Work deadline in days."
+				},
+				{
+					"name": "businessDescription",
+					"displayName": "Business Description",
+					"type": "string",
+					"in": "body",
+					"key": "business.description",
+					"required": true,
+					"default": "",
+					"description": "What the contractor will do and what result the customer will receive."
+				},
+				{
+					"name": "businessName",
+					"displayName": "Business Name",
+					"type": "string",
+					"in": "body",
+					"key": "business.name",
+					"required": true,
+					"default": "",
+					"description": "Order title for the customer."
+				},
+				{
+					"name": "businessPrice",
+					"displayName": "Business Price",
+					"type": "number",
+					"in": "body",
+					"key": "business.price",
+					"required": true,
+					"default": 0,
+					"integer": true,
+					"description": "Price of the work in kopecks, from 100 to 100,000 rubles."
+				}
+			],
+			"objects": [
+				"business"
+			]
+		},
+		{
+			"resource": "safeDeal",
+			"value": "uploadAttachment",
+			"name": "Upload Attachment",
+			"action": "Upload attachment",
+			"description": "Upload one file. attachmentIds when changing the status. If the response to the upload is lost, a retry may create another attachment.",
+			"method": "POST",
+			"path": "/safedeal/1/attachments/create",
+			"write": true,
+			"access": "Safe Deal for business services enabled for the account",
+			"contentType": "multipart",
+			"fields": [
+				{
+					"name": "fileName",
+					"displayName": "File Name",
+					"type": "string",
+					"in": "body",
+					"key": "fileName",
+					"required": true,
+					"default": "",
+					"description": "File name, up to 65,536 bytes. Specify at least one non-whitespace character."
+				},
+				{
+					"name": "rawData",
+					"displayName": "Raw Data",
+					"type": "binary",
+					"in": "body",
+					"key": "rawData",
+					"required": true,
+					"default": "data",
+					"description": "Binary content of a single file, from 1 byte to 100 MiB (104,857,600 bytes)."
+				},
+				{
+					"name": "typeOptions",
+					"displayName": "Type",
+					"type": "options",
+					"in": "body",
+					"key": "type",
+					"required": true,
+					"default": "file",
+					"options": [
+						{
+							"name": "File",
+							"value": "file",
+							"description": "File, image — an image, image_with_original — an image with the original kept. For images, JPEG, PNG, GIF, BMP, TIFF, WebP and HEIC are available"
+						},
+						{
+							"name": "Image",
+							"value": "image",
+							"description": "An image, image_with_original — an image with the original kept. For images, JPEG, PNG, GIF, BMP, TIFF, WebP and HEIC are available"
+						},
+						{
+							"name": "Image with original",
+							"value": "image_with_original",
+							"description": "An image with the original kept. For images, JPEG, PNG, GIF, BMP, TIFF, WebP and HEIC are available"
+						}
+					]
+				}
+			]
+		},
+		{
 			"resource": "adsCampaign",
 			"value": "getCampaignAdGroupStatistics",
 			"name": "Get Campaign Ad Group Statistics",
 			"action": "Get campaign ad group statistics",
-			"description": "Returns statistics for specific ad groups within the given campaign for the specified period. At least one group ID must be passed in groupIDs. Limit: the maximum period between dateFrom and dateTo is 100 days.",
+			"description": "Read. Returns statistics for specific ad groups within the given campaign for the given period. Pass from 1 to 5000 group IDs in groupIDs. Duplicate IDs count toward the limit.",
 			"method": "POST",
 			"path": "/ads/v1/account/{accountID}/campaigns/{campaignID}/groups/stats",
 			"write": false,
 			"access": "an Avito Advertising account and a key created on its API tab (not the key of the Avito profile)",
-			"rateLimit": 500,
+			"groups": [
+				{
+					"name": "additionalFields",
+					"displayName": "Additional Fields"
+				}
+			],
 			"fields": [
 				{
 					"name": "accountId",
@@ -15507,7 +16533,17 @@
 					"key": "groupIDs",
 					"required": true,
 					"default": "",
-					"description": "List of group IDs to get statistics for."
+					"description": "List of group IDs to get statistics for, from 1 to 5000 per request."
+				},
+				{
+					"name": "includeConversions",
+					"displayName": "Include Conversions",
+					"type": "boolean",
+					"in": "body",
+					"key": "includeConversions",
+					"group": "additionalFields",
+					"default": false,
+					"description": "Whether to include post-click conversions and statistics for the main click-out goal. Defaults to false."
 				}
 			],
 			"list": "groups"
@@ -15517,12 +16553,11 @@
 			"value": "getCampaignCreativeStatistics",
 			"name": "Get Campaign Creative Statistics",
 			"action": "Get campaign creative statistics",
-			"description": "Returns statistics for specific creatives of the given campaign for the specified period. At least one creative ID must be passed in creativeIDs. Limit: the maximum period between dateFrom and dateTo is 100 days.",
+			"description": "Read. Returns statistics for specific creatives of the given campaign for the given period. Pass from 1 to 5000 creative IDs in creativeIDs. Duplicate IDs count toward the limit.",
 			"method": "POST",
 			"path": "/ads/v1/account/{accountID}/campaigns/{campaignID}/creatives/stats",
 			"write": false,
 			"access": "an Avito Advertising account and a key created on its API tab (not the key of the Avito profile)",
-			"rateLimit": 500,
 			"fields": [
 				{
 					"name": "accountId",
@@ -15554,7 +16589,7 @@
 					"key": "creativeIDs",
 					"required": true,
 					"default": "",
-					"description": "List of creative IDs to get statistics for."
+					"description": "List of creative IDs to get statistics for, from 1 to 5000 per request."
 				},
 				{
 					"name": "dateFrom",
@@ -15586,12 +16621,17 @@
 			"value": "getCampaignStatistics",
 			"name": "Get Campaign Statistics",
 			"action": "Get campaign statistics",
-			"description": "Returns aggregated campaign statistics (impressions, clicks, CTR, spend, CPM/CPC, video view metrics) for the specified period with daily granularity, as well as a summary of the campaign's groups and creatives.",
+			"description": "Read. Returns aggregated campaign statistics (impressions, clicks, CTR, spend, CPM/CPC, video view metrics) for the given period with daily granularity, plus a summary by the campaign's groups and creatives.",
 			"method": "POST",
 			"path": "/ads/v1/account/{accountID}/campaigns/{campaignID}/stats",
 			"write": false,
 			"access": "an Avito Advertising account and a key created on its API tab (not the key of the Avito profile)",
-			"rateLimit": 500,
+			"groups": [
+				{
+					"name": "additionalFields",
+					"displayName": "Additional Fields"
+				}
+			],
 			"fields": [
 				{
 					"name": "accountId",
@@ -15636,6 +16676,16 @@
 					"default": "",
 					"dateFormat": "date",
 					"description": "End date of the period in YYYY-MM-DD format."
+				},
+				{
+					"name": "includeConversions",
+					"displayName": "Include Conversions",
+					"type": "boolean",
+					"in": "body",
+					"key": "includeConversions",
+					"group": "additionalFields",
+					"default": false,
+					"description": "Whether to request conversions. Defaults to false."
 				}
 			]
 		},
@@ -15644,12 +16694,17 @@
 			"value": "listCampaignsByFilters",
 			"name": "List Campaigns by Filters",
 			"action": "List campaigns by filters",
-			"description": "Returns a paginated list of the account's advertising campaigns. Supports filtering by ID, payment models (CPM/CPC), campaign types (textImage/HTML/video), statuses, managers, advertisers, contracts, creation date range and placement period range.",
+			"description": "Read. Returns a paginated list of the account's advertising campaigns. Supports filtering by ID, payment models (CPM/CPC), campaign types (textImage/HTML/video), statuses, managers, advertisers, contracts, creation date range and placement period range.",
 			"method": "POST",
 			"path": "/ads/v1/account/{accountID}/campaigns",
 			"write": false,
 			"access": "an Avito Advertising account and a key created on its API tab (not the key of the Avito profile)",
-			"rateLimit": 500,
+			"groups": [
+				{
+					"name": "filters",
+					"displayName": "Filters"
+				}
+			],
 			"fields": [
 				{
 					"name": "accountId",
@@ -15667,6 +16722,7 @@
 					"type": "numberList",
 					"in": "body",
 					"key": "filter.additionalAgreementIDs",
+					"group": "filters",
 					"default": "",
 					"description": "List of additional agreement IDs."
 				},
@@ -15676,6 +16732,7 @@
 					"type": "numberList",
 					"in": "body",
 					"key": "filter.advertisers",
+					"group": "filters",
 					"default": "",
 					"description": "List of advertiser IDs."
 				},
@@ -15685,6 +16742,7 @@
 					"type": "multiOptions",
 					"in": "body",
 					"key": "filter.campaignTypes",
+					"group": "filters",
 					"default": [],
 					"options": [
 						{
@@ -15708,6 +16766,7 @@
 					"type": "numberList",
 					"in": "body",
 					"key": "filter.contractIDs",
+					"group": "filters",
 					"default": "",
 					"description": "List of contract IDs."
 				},
@@ -15717,6 +16776,7 @@
 					"type": "dateTime",
 					"in": "body",
 					"key": "filter.createdAt.from",
+					"group": "filters",
 					"default": "",
 					"dateFormat": "date",
 					"description": "Start date in YYYY-MM-DD format."
@@ -15727,6 +16787,7 @@
 					"type": "dateTime",
 					"in": "body",
 					"key": "filter.createdAt.to",
+					"group": "filters",
 					"default": "",
 					"dateFormat": "date",
 					"description": "End date in YYYY-MM-DD format."
@@ -15737,6 +16798,7 @@
 					"type": "numberList",
 					"in": "body",
 					"key": "filter.ids",
+					"group": "filters",
 					"default": "",
 					"description": "List of campaign IDs."
 				},
@@ -15746,6 +16808,7 @@
 					"type": "numberList",
 					"in": "body",
 					"key": "filter.managers",
+					"group": "filters",
 					"default": "",
 					"description": "List of manager IDs."
 				},
@@ -15755,6 +16818,7 @@
 					"type": "multiOptions",
 					"in": "body",
 					"key": "filter.paymentModels",
+					"group": "filters",
 					"default": [],
 					"options": [
 						{
@@ -15774,6 +16838,7 @@
 					"type": "multiOptions",
 					"in": "body",
 					"key": "filter.statuses",
+					"group": "filters",
 					"default": [],
 					"options": [
 						{
@@ -15841,6 +16906,7 @@
 					"type": "dateTime",
 					"in": "body",
 					"key": "filter.timeFrame.from",
+					"group": "filters",
 					"default": "",
 					"dateFormat": "date",
 					"description": "Start date in YYYY-MM-DD format."
@@ -15851,6 +16917,7 @@
 					"type": "dateTime",
 					"in": "body",
 					"key": "filter.timeFrame.to",
+					"group": "filters",
 					"default": "",
 					"dateFormat": "date",
 					"description": "End date in YYYY-MM-DD format."
@@ -15862,25 +16929,27 @@
 				"key": "page",
 				"sizeKey": "limit",
 				"max": 100,
-				"firstPage": 1,
+				"firstPage": 0,
 				"total": "total"
 			},
-			"list": "campaigns",
-			"objects": [
-				"filter"
-			]
+			"list": "campaigns"
 		},
 		{
 			"resource": "adsCampaign",
 			"value": "listCreativesByFilters",
 			"name": "List Creatives by Filters",
 			"action": "List creatives by filters",
-			"description": "Returns a paginated list of the account's creatives. Supports filtering by creative IDs, group IDs, campaign IDs, payment models, campaign types, statuses, managers, advertisers and placement period.",
+			"description": "Read. Returns a paginated list of the account's creatives. Supports filtering by creative IDs, group IDs, campaign IDs, payment models, campaign types, statuses, managers, advertisers and placement period.",
 			"method": "POST",
 			"path": "/ads/v1/account/{accountID}/creatives",
 			"write": false,
 			"access": "an Avito Advertising account and a key created on its API tab (not the key of the Avito profile)",
-			"rateLimit": 500,
+			"groups": [
+				{
+					"name": "filters",
+					"displayName": "Filters"
+				}
+			],
 			"fields": [
 				{
 					"name": "accountId",
@@ -15898,6 +16967,7 @@
 					"type": "numberList",
 					"in": "body",
 					"key": "filter.advertisers",
+					"group": "filters",
 					"default": "",
 					"description": "List of advertiser IDs."
 				},
@@ -15907,6 +16977,7 @@
 					"type": "numberList",
 					"in": "body",
 					"key": "filter.campaignIDs",
+					"group": "filters",
 					"default": "",
 					"description": "List of campaign IDs."
 				},
@@ -15916,6 +16987,7 @@
 					"type": "multiOptions",
 					"in": "body",
 					"key": "filter.campaignTypes",
+					"group": "filters",
 					"default": [],
 					"options": [
 						{
@@ -15939,6 +17011,7 @@
 					"type": "numberList",
 					"in": "body",
 					"key": "filter.groupIDs",
+					"group": "filters",
 					"default": "",
 					"description": "List of group IDs."
 				},
@@ -15948,6 +17021,7 @@
 					"type": "numberList",
 					"in": "body",
 					"key": "filter.ids",
+					"group": "filters",
 					"default": "",
 					"description": "List of creative IDs."
 				},
@@ -15957,6 +17031,7 @@
 					"type": "numberList",
 					"in": "body",
 					"key": "filter.managers",
+					"group": "filters",
 					"default": "",
 					"description": "List of manager IDs."
 				},
@@ -15966,6 +17041,7 @@
 					"type": "multiOptions",
 					"in": "body",
 					"key": "filter.paymentModels",
+					"group": "filters",
 					"default": [],
 					"options": [
 						{
@@ -15985,6 +17061,7 @@
 					"type": "multiOptions",
 					"in": "body",
 					"key": "filter.statuses",
+					"group": "filters",
 					"default": [],
 					"options": [
 						{
@@ -16048,6 +17125,7 @@
 					"type": "dateTime",
 					"in": "body",
 					"key": "filter.timeFrame.from",
+					"group": "filters",
 					"default": "",
 					"dateFormat": "date",
 					"description": "Start date in YYYY-MM-DD format."
@@ -16058,6 +17136,7 @@
 					"type": "dateTime",
 					"in": "body",
 					"key": "filter.timeFrame.to",
+					"group": "filters",
 					"default": "",
 					"dateFormat": "date",
 					"description": "End date in YYYY-MM-DD format."
@@ -16069,25 +17148,27 @@
 				"key": "page",
 				"sizeKey": "limit",
 				"max": 100,
-				"firstPage": 1,
+				"firstPage": 0,
 				"total": "total"
 			},
-			"list": "creatives",
-			"objects": [
-				"filter"
-			]
+			"list": "creatives"
 		},
 		{
 			"resource": "adsCampaign",
 			"value": "listGroupsByFilters",
 			"name": "List Groups by Filters",
 			"action": "List groups by filters",
-			"description": "Returns a paginated list of the account's ad groups. Supports filtering by group IDs, campaign IDs, statuses, impression paces (paces), managers, advertisers, payment models and placement period.",
+			"description": "Read. Returns a paginated list of the account's ad groups. Supports filtering by group IDs, campaign IDs, statuses, impression paces, managers, advertisers, payment models and placement period.",
 			"method": "POST",
 			"path": "/ads/v1/account/{accountID}/groups",
 			"write": false,
 			"access": "an Avito Advertising account and a key created on its API tab (not the key of the Avito profile)",
-			"rateLimit": 500,
+			"groups": [
+				{
+					"name": "filters",
+					"displayName": "Filters"
+				}
+			],
 			"fields": [
 				{
 					"name": "accountId",
@@ -16105,6 +17186,7 @@
 					"type": "numberList",
 					"in": "body",
 					"key": "filter.advertisers",
+					"group": "filters",
 					"default": "",
 					"description": "List of advertiser IDs."
 				},
@@ -16114,6 +17196,7 @@
 					"type": "numberList",
 					"in": "body",
 					"key": "filter.campaignIDs",
+					"group": "filters",
 					"default": "",
 					"description": "List of campaign IDs."
 				},
@@ -16123,6 +17206,7 @@
 					"type": "numberList",
 					"in": "body",
 					"key": "filter.ids",
+					"group": "filters",
 					"default": "",
 					"description": "List of group IDs."
 				},
@@ -16132,6 +17216,7 @@
 					"type": "numberList",
 					"in": "body",
 					"key": "filter.managers",
+					"group": "filters",
 					"default": "",
 					"description": "List of manager IDs."
 				},
@@ -16141,6 +17226,7 @@
 					"type": "multiOptions",
 					"in": "body",
 					"key": "filter.paces",
+					"group": "filters",
 					"default": [],
 					"options": [
 						{
@@ -16160,6 +17246,7 @@
 					"type": "multiOptions",
 					"in": "body",
 					"key": "filter.paymentModels",
+					"group": "filters",
 					"default": [],
 					"options": [
 						{
@@ -16179,6 +17266,7 @@
 					"type": "multiOptions",
 					"in": "body",
 					"key": "filter.statuses",
+					"group": "filters",
 					"default": [],
 					"options": [
 						{
@@ -16238,6 +17326,7 @@
 					"type": "dateTime",
 					"in": "body",
 					"key": "filter.timeFrame.from",
+					"group": "filters",
 					"default": "",
 					"dateFormat": "date",
 					"description": "Start date in YYYY-MM-DD format."
@@ -16248,6 +17337,7 @@
 					"type": "dateTime",
 					"in": "body",
 					"key": "filter.timeFrame.to",
+					"group": "filters",
 					"default": "",
 					"dateFormat": "date",
 					"description": "End date in YYYY-MM-DD format."
@@ -16259,26 +17349,22 @@
 				"key": "page",
 				"sizeKey": "limit",
 				"max": 100,
-				"firstPage": 1,
+				"firstPage": 0,
 				"total": "total"
 			},
-			"list": "groups",
-			"objects": [
-				"filter"
-			]
+			"list": "groups"
 		},
 		{
 			"resource": "adsCampaign",
 			"value": "updateGroupBudget",
 			"name": "Update Group Budget",
 			"action": "Update group budget",
-			"description": "Sets a new budget for the specified ad group. The budget value is in rubles including VAT, a whole number. Limit: budget is a whole number of at least 1. The method works only for groups with manual bid management.",
+			"description": "Write. Sets a new budget for the given ad group. The budget value is in rubles including VAT, an integer. Constraint: budget is an integer not less than 1. The method only works for groups with manual bid control.",
 			"method": "POST",
 			"path": "/ads/v1/account/{accountID}/group/{groupID}/change-budget",
 			"write": true,
 			"access": "an Avito Advertising account and a key created on its API tab (not the key of the Avito profile)",
 			"charges": true,
-			"rateLimit": 500,
 			"fields": [
 				{
 					"name": "accountId",
@@ -16318,13 +17404,12 @@
 			"value": "updateGroupPrice",
 			"name": "Update Group Price",
 			"action": "Update group price",
-			"description": "Sets a new price (CPC or CPM depending on the campaign's payment model) for the specified ad group. The price value is in rubles including VAT, a whole number. Limit: price is a whole number of at least 1.",
+			"description": "Write. Sets a new price (CPC or CPM depending on the campaign's payment model) for the given ad group. The price value is in rubles including VAT, an integer. Constraint: price is an integer not less than 1.",
 			"method": "POST",
 			"path": "/ads/v1/account/{accountID}/group/{groupID}/change-price",
 			"write": true,
 			"access": "an Avito Advertising account and a key created on its API tab (not the key of the Avito profile)",
 			"charges": true,
-			"rateLimit": 500,
 			"fields": [
 				{
 					"name": "accountId",
@@ -16364,12 +17449,11 @@
 			"value": "addUserToAccount",
 			"name": "Add User to Account",
 			"action": "Add user to account",
-			"description": "Adds an Avito user to the advertising account with the specified role. Available roles: admin (full access) and viewer (read-only). The user is identified by userId (Avito profile ID).",
+			"description": "Write. Adds an Avito user to the advertising account with the given role. Available roles: admin (full access) and viewer (view only). The user is identified by userId (the Avito profile ID).",
 			"method": "POST",
 			"path": "/ads/v1/account/{accountID}/add-user",
 			"write": true,
 			"access": "an Avito Advertising account and a key created on its API tab (not the key of the Avito profile)",
-			"rateLimit": 500,
 			"fields": [
 				{
 					"name": "accountId",
@@ -16419,18 +17503,11 @@
 			"value": "createAdvertiser",
 			"name": "Create Advertiser",
 			"action": "Create advertiser",
-			"description": "Creates an advertiser - a legal entity (or sole proprietor) on whose behalf advertising campaigns will be placed in this account. One account can have several advertisers.",
+			"description": "Write. Creates an advertiser — a legal entity (or sole proprietor) on whose behalf advertising campaigns will be placed in this account. One account can have several advertisers.",
 			"method": "POST",
 			"path": "/ads/v1/account/{accountID}/create-advertiser",
 			"write": true,
 			"access": "an Avito Advertising account and a key created on its API tab (not the key of the Avito profile)",
-			"rateLimit": 500,
-			"groups": [
-				{
-					"name": "additionalFields",
-					"displayName": "Additional Fields"
-				}
-			],
 			"fields": [
 				{
 					"name": "accountId",
@@ -16443,118 +17520,21 @@
 					"integer": true
 				},
 				{
-					"name": "actualAddress",
-					"displayName": "Actual Address",
-					"type": "string",
+					"name": "requestBody",
+					"displayName": "Body",
+					"type": "json",
 					"in": "body",
-					"key": "actualAddress",
-					"group": "additionalFields",
-					"default": "",
-					"description": "Actual address. If not provided, legalAddress is used. Example of a valid address: 127015, Moscow, Lesnaya st., bldg."
-				},
-				{
-					"name": "inn",
-					"displayName": "INN",
-					"type": "string",
-					"in": "body",
-					"key": "inn",
+					"key": "",
+					"jsonKind": "object",
 					"required": true,
-					"default": "",
-					"description": "INN of the organization."
-				},
-				{
-					"name": "kpp",
-					"displayName": "Kpp",
-					"type": "string",
-					"in": "body",
-					"key": "kpp",
-					"group": "additionalFields",
-					"default": "",
-					"description": "KPP of the organization."
-				},
-				{
-					"name": "legalAddress",
-					"displayName": "Legal Address",
-					"type": "string",
-					"in": "body",
-					"key": "legalAddress",
-					"required": true,
-					"default": "",
-					"description": "Legal address or registration address. Example of a valid address: 127015, Moscow, Lesnaya st., bldg."
-				},
-				{
-					"name": "legalRole",
-					"displayName": "Legal Role",
-					"type": "options",
-					"in": "body",
-					"key": "legalRole",
-					"required": true,
-					"default": "rd",
-					"options": [
-						{
-							"name": "Ra",
-							"value": "ra"
-						},
-						{
-							"name": "Rd",
-							"value": "rd"
-						},
-						{
-							"name": "Rr",
-							"value": "rr"
-						}
-					],
-					"description": "Legal entity role."
-				},
-				{
-					"name": "legalType",
-					"displayName": "Legal Type",
-					"type": "options",
-					"in": "body",
-					"key": "legalType",
-					"required": true,
-					"default": "ul",
-					"options": [
-						{
-							"name": "Ip",
-							"value": "ip"
-						},
-						{
-							"name": "Ul",
-							"value": "ul"
-						}
-					],
-					"description": "Legal entity type."
-				},
-				{
-					"name": "longName",
-					"displayName": "Long Name",
-					"type": "string",
-					"in": "body",
-					"key": "longName",
-					"required": true,
-					"default": "",
-					"description": "Full name of the organization or sole proprietor."
-				},
-				{
-					"name": "ogrn",
-					"displayName": "Ogrn",
-					"type": "string",
-					"in": "body",
-					"key": "ogrn",
-					"required": true,
-					"default": "",
-					"description": "OGRN or OGRNIP."
-				},
-				{
-					"name": "shortName",
-					"displayName": "Short Name",
-					"type": "string",
-					"in": "body",
-					"key": "shortName",
-					"required": true,
-					"default": "",
-					"description": "Short name of the organization or sole proprietor."
+					"description": "Payload for creating an advertiser.",
+					"default": "{}",
+					"example": {
+						"inn": "",
+						"kpp": "",
+						"legalType": "ul",
+						"ogrn": ""
+					}
 				}
 			]
 		},
@@ -16563,12 +17543,17 @@
 			"value": "createChildAccount",
 			"name": "Create Child Account",
 			"action": "Create child account on the parent's contract",
-			"description": "Creates a child account under the current (parent) account on the same contract. The response returns accountID, clientKey and clientSecret - a key pair for generating a separate token for the child account.",
+			"description": "Write. Creates a child account under the current (parent) account on the same contract. The response returns accountID, clientKey and clientSecret — a key pair for generating a separate token for the child account.",
 			"method": "POST",
 			"path": "/ads/v1/account/{accountID}/create-nonpayer-child-account",
 			"write": true,
 			"access": "an Avito Advertising account and a key created on its API tab (not the key of the Avito profile)",
-			"rateLimit": 500,
+			"groups": [
+				{
+					"name": "additionalFields",
+					"displayName": "Additional Fields"
+				}
+			],
 			"fields": [
 				{
 					"name": "accountId",
@@ -16586,9 +17571,9 @@
 					"type": "boolean",
 					"in": "body",
 					"key": "isSelfAdvertisingEnabled",
-					"required": true,
-					"default": false,
-					"description": "Whether to allow advertising the parent account."
+					"group": "additionalFields",
+					"default": true,
+					"description": "Whether to allow advertising the parent account. If the field is missing or null, true is used."
 				},
 				{
 					"name": "shortName",
@@ -16604,23 +17589,18 @@
 		},
 		{
 			"resource": "adsAccount",
-			"value": "createInitialContract",
-			"name": "Create Initial Contract",
-			"action": "Create initial contract",
-			"description": "Creates the initial contract between the account and the advertiser. A contract is required only if the advertiser and the account are not the same legal entity or sole proprietor; no contract is created for identical counterparties.",
+			"value": "createCounter",
+			"name": "Create Counter",
+			"action": "Create counter",
+			"description": "Write. Creates a counter for a site and returns its ID in the createdID field. The \"Visit\" goal is created together with the counter.",
 			"method": "POST",
-			"path": "/ads/v1/account/{accountID}/create-contract",
+			"path": "/ads/v1/account/{accountID}/pixel/counters",
 			"write": true,
 			"access": "an Avito Advertising account and a key created on its API tab (not the key of the Avito profile)",
-			"rateLimit": 500,
 			"groups": [
 				{
 					"name": "additionalFields",
 					"displayName": "Additional Fields"
-				},
-				{
-					"name": "intermediary",
-					"displayName": "Intermediary"
 				}
 			],
 			"fields": [
@@ -16635,270 +17615,165 @@
 					"integer": true
 				},
 				{
-					"name": "advertiserId",
-					"displayName": "Advertiser ID",
-					"type": "number",
+					"name": "mainDomain",
+					"displayName": "Main Domain",
+					"type": "string",
 					"in": "body",
-					"key": "advertiserId",
+					"key": "mainDomain",
+					"required": true,
+					"default": "",
+					"description": "The site's main domain with the http or https protocol, up to 100 Unicode characters after trimming spaces at the edges."
+				},
+				{
+					"name": "name",
+					"displayName": "Name",
+					"type": "string",
+					"in": "body",
+					"key": "name",
+					"group": "additionalFields",
+					"default": "",
+					"description": "Counter name, up to 100 Unicode characters after trimming spaces at the edges. If not set, the site title or domain is used."
+				}
+			]
+		},
+		{
+			"resource": "adsAccount",
+			"value": "createCounterGoal",
+			"name": "Create Counter Goal",
+			"action": "Create counter goal",
+			"description": "Write. Creates a goal for the counter and returns its ID in the createdID field. Pass the name, the goal type and the trigger condition.",
+			"method": "POST",
+			"path": "/ads/v1/account/{accountID}/pixel/counters/{counterID}/goals",
+			"write": true,
+			"access": "an Avito Advertising account and a key created on its API tab (not the key of the Avito profile)",
+			"fields": [
+				{
+					"name": "accountId",
+					"displayName": "Account ID",
+					"type": "number",
+					"in": "path",
+					"key": "accountID",
 					"required": true,
 					"default": 0,
-					"integer": true,
-					"description": "Advertiser ID. Specify only advertisers that are not accounts."
+					"integer": true
 				},
 				{
-					"name": "cid",
-					"displayName": "Cid",
-					"type": "string",
-					"in": "body",
-					"key": "cid",
-					"group": "additionalFields",
-					"default": "",
-					"description": "CID of the external contract, filled in only for type = external."
-				},
-				{
-					"name": "date",
-					"displayName": "Date",
-					"type": "dateTime",
-					"in": "body",
-					"key": "date",
-					"group": "additionalFields",
-					"default": "",
-					"dateFormat": "date",
-					"description": "Date in YYYY-MM-DD format. Can be omitted only for type = external."
-				},
-				{
-					"name": "description",
-					"displayName": "Description",
-					"type": "options",
-					"in": "body",
-					"key": "description",
-					"required": true,
-					"default": "direct_with_advertiser",
-					"options": [
-						{
-							"name": "Advertiser intermediary",
-							"value": "advertiser_intermediary"
-						},
-						{
-							"name": "Direct with advertiser",
-							"value": "direct_with_advertiser"
-						}
-					]
-				},
-				{
-					"name": "intermediaryActualAddress",
-					"displayName": "Intermediary Actual Address",
-					"type": "string",
-					"in": "body",
-					"key": "intermediary.actualAddress",
-					"group": "intermediary",
-					"default": "",
-					"description": "Postal address."
-				},
-				{
-					"name": "intermediaryInn",
-					"displayName": "Intermediary INN",
-					"type": "string",
-					"in": "body",
-					"key": "intermediary.inn",
-					"group": "intermediary",
-					"default": "",
-					"description": "INN of the legal entity or sole proprietor."
-				},
-				{
-					"name": "intermediaryKpp",
-					"displayName": "Intermediary Kpp",
-					"type": "string",
-					"in": "body",
-					"key": "intermediary.kpp",
-					"group": "intermediary",
-					"default": "",
-					"description": "KPP of the legal entity, not passed for sole proprietors."
-				},
-				{
-					"name": "intermediaryLegalAddress",
-					"displayName": "Intermediary Legal Address",
-					"type": "string",
-					"in": "body",
-					"key": "intermediary.legalAddress",
-					"group": "intermediary",
-					"default": "",
-					"description": "Legal address."
-				},
-				{
-					"name": "intermediaryLegalType",
-					"displayName": "Intermediary Legal Type",
-					"type": "options",
-					"in": "body",
-					"key": "intermediary.legalType",
-					"group": "intermediary",
-					"default": "ul",
-					"options": [
-						{
-							"name": "Ip",
-							"value": "ip"
-						},
-						{
-							"name": "Ul",
-							"value": "ul"
-						}
-					],
-					"description": "Legal entity type."
-				},
-				{
-					"name": "intermediaryLongName",
-					"displayName": "Intermediary Long Name",
-					"type": "string",
-					"in": "body",
-					"key": "intermediary.longName",
-					"group": "intermediary",
-					"default": "",
-					"description": "Full name of the legal entity or sole proprietor."
-				},
-				{
-					"name": "intermediaryOgrn",
-					"displayName": "Intermediary Ogrn",
-					"type": "string",
-					"in": "body",
-					"key": "intermediary.ogrn",
-					"group": "intermediary",
-					"default": "",
-					"description": "OGRNIP for a sole proprietor, OGRN for a legal entity."
-				},
-				{
-					"name": "intermediaryShortName",
-					"displayName": "Intermediary Short Name",
-					"type": "string",
-					"in": "body",
-					"key": "intermediary.shortName",
-					"group": "intermediary",
-					"default": "",
-					"description": "Short name of the legal entity or sole proprietor."
-				},
-				{
-					"name": "isFundsAllocationToPrincipal",
-					"displayName": "Is Funds Allocation To Principal",
-					"type": "boolean",
-					"in": "body",
-					"key": "isFundsAllocationToPrincipal",
-					"group": "additionalFields",
-					"default": false,
-					"description": "Whether the funds for placing advertising go to the principal."
-				},
-				{
-					"name": "isReportingRequired",
-					"displayName": "Is Reporting Required",
-					"type": "boolean",
-					"in": "body",
-					"key": "isReportingRequired",
-					"group": "additionalFields",
-					"default": false,
-					"description": "Whether the contractor is obliged to report on creatives."
-				},
-				{
-					"name": "number",
-					"displayName": "Number",
-					"type": "string",
-					"in": "body",
-					"key": "number",
-					"group": "additionalFields",
-					"default": "",
-					"description": "Contract number. Can be omitted only for type = external."
-				},
-				{
-					"name": "object",
-					"displayName": "Object",
-					"type": "options",
-					"in": "body",
-					"key": "object",
-					"group": "additionalFields",
-					"default": "distribution",
-					"options": [
-						{
-							"name": "Commercial",
-							"value": "commercial"
-						},
-						{
-							"name": "Conclude",
-							"value": "conclude"
-						},
-						{
-							"name": "Distribution",
-							"value": "distribution"
-						},
-						{
-							"name": "Other",
-							"value": "other"
-						}
-					],
-					"description": "Description of the contract's scope."
-				},
-				{
-					"name": "parentId",
-					"displayName": "Parent ID",
+					"name": "counterId",
+					"displayName": "Counter ID",
 					"type": "number",
-					"in": "body",
-					"key": "parentId",
-					"group": "additionalFields",
-					"default": 0,
-					"integer": true,
-					"description": "ID of the parent contract for an additional agreement."
-				},
-				{
-					"name": "subject",
-					"displayName": "Subject",
-					"type": "options",
-					"in": "body",
-					"key": "subject",
-					"group": "additionalFields",
-					"default": "org-distribution",
-					"options": [
-						{
-							"name": "Distribution",
-							"value": "distribution"
-						},
-						{
-							"name": "Mediation",
-							"value": "mediation"
-						},
-						{
-							"name": "Org distribution",
-							"value": "org-distribution"
-						},
-						{
-							"name": "Other",
-							"value": "other"
-						},
-						{
-							"name": "Representation",
-							"value": "representation"
-						}
-					],
-					"description": "Subject of the contract."
-				},
-				{
-					"name": "type",
-					"displayName": "Type",
-					"type": "options",
-					"in": "body",
-					"key": "type",
+					"in": "path",
+					"key": "counterID",
 					"required": true,
-					"default": "service",
+					"default": 0,
+					"integer": true
+				},
+				{
+					"name": "name",
+					"displayName": "Name",
+					"type": "string",
+					"in": "body",
+					"key": "name",
+					"required": true,
+					"default": "",
+					"description": "Goal name, from 1 to 100 Unicode characters after trimming spaces at the edges."
+				},
+				{
+					"name": "occurrenceCondition",
+					"displayName": "Occurrence Condition",
+					"type": "json",
+					"in": "body",
+					"key": "occurrenceCondition",
+					"jsonKind": "object",
+					"required": true,
+					"description": "Select a condition variant to see the allowed values and required fields: If occurrenceType is omitted or null, the service determines the event by watchPageUrl or goalName.",
+					"default": "{}",
+					"example": {
+						"goalName": null,
+						"occurrenceType": "pageView",
+						"watchPageUrl": ""
+					}
+				},
+				{
+					"name": "targetType",
+					"displayName": "Target Type",
+					"type": "options",
+					"in": "body",
+					"key": "targetType",
+					"required": true,
+					"default": "purchase",
 					"options": [
 						{
-							"name": "External",
-							"value": "external"
+							"name": "Application filling out",
+							"value": "application_filling_out"
 						},
 						{
-							"name": "Intermediary",
-							"value": "intermediary"
+							"name": "Contact",
+							"value": "contact"
 						},
 						{
-							"name": "Service",
-							"value": "service"
+							"name": "Ecom",
+							"value": "ecom"
+						},
+						{
+							"name": "Purchase",
+							"value": "purchase"
+						},
+						{
+							"name": "Registration",
+							"value": "registration"
+						},
+						{
+							"name": "Subscription",
+							"value": "subscription"
+						},
+						{
+							"name": "Visit",
+							"value": "visit"
 						}
 					],
-					"description": "Contract type."
+					"description": "Target action type. Does not determine the occurrenceType trigger condition."
+				}
+			]
+		},
+		{
+			"resource": "adsAccount",
+			"value": "createInitialContract",
+			"name": "Create Initial Contract",
+			"action": "Create initial contract",
+			"description": "Write. Creates the initial contract between the account and the advertiser. A contract is only needed if the advertiser and the account are not the same legal entity/sole proprietor; no contract is created for matching parties.",
+			"method": "POST",
+			"path": "/ads/v1/account/{accountID}/create-contract",
+			"write": true,
+			"access": "an Avito Advertising account and a key created on its API tab (not the key of the Avito profile)",
+			"fields": [
+				{
+					"name": "accountId",
+					"displayName": "Account ID",
+					"type": "number",
+					"in": "path",
+					"key": "accountID",
+					"required": true,
+					"default": 0,
+					"integer": true
+				},
+				{
+					"name": "requestBody",
+					"displayName": "Body",
+					"type": "json",
+					"in": "body",
+					"key": "",
+					"jsonKind": "object",
+					"required": true,
+					"description": "For a contract without parentId, pass intermediary. For an additional agreement, pass parentId and omit intermediary. For service, date and subject are required; for intermediary, object is also required.",
+					"default": "{}",
+					"example": {
+						"cid": "",
+						"number": null,
+						"object": null,
+						"parentId": null,
+						"subject": null,
+						"type": "external"
+					}
 				}
 			]
 		},
@@ -16907,12 +17782,11 @@
 			"value": "getAccountBalanceById",
 			"name": "Get Account Balance by ID",
 			"action": "Get account balance by ID",
-			"description": "Returns the current balance of the advertising account: funds (balance) and bonuses (bonusBalance). All amounts are in rubles, whole numbers.",
+			"description": "Read. Returns the current balance of the advertising account: funds (balance) and bonuses (bonusBalance). The balance and bonusBalance fields contain whole rubles without kopecks. The balanceKopeks and bonusBalanceKopeks fields contain the full amounts in kopecks.",
 			"method": "GET",
 			"path": "/ads/v1/account/{accountID}/balance",
 			"write": false,
 			"access": "an Avito Advertising account and a key created on its API tab (not the key of the Avito profile)",
-			"rateLimit": 500,
 			"fields": [
 				{
 					"name": "accountId",
@@ -16931,12 +17805,11 @@
 			"value": "getAccountById",
 			"name": "Get Account by ID",
 			"action": "Get account by ID",
-			"description": "Returns the advertising account details by its ID: INN, KPP, OGRN, legal and actual addresses, contact person and manager. The token only has access to the account it was issued for.",
+			"description": "Requires the basic public permission. Any valid key of your own account has it if the account has API access. Returns the advertising account details by its ID: INN, KPP, OGRN, legal and actual addresses, contact person and manager.",
 			"method": "GET",
 			"path": "/ads/v1/account/{accountID}",
 			"write": false,
 			"access": "an Avito Advertising account and a key created on its API tab (not the key of the Avito profile)",
-			"rateLimit": 500,
 			"fields": [
 				{
 					"name": "accountId",
@@ -16952,15 +17825,53 @@
 		},
 		{
 			"resource": "adsAccount",
+			"value": "getEntityTree",
+			"name": "Get Entity Tree",
+			"action": "Get the tree of campaigns, ad groups and creatives",
+			"description": "Requires the basic public permission. Any valid key of your own account has it if the account has API access. Without the campaignIDs parameter, returns the tree of all account campaigns with nested groups and creatives.",
+			"method": "GET",
+			"path": "/ads/v1/account/{accountID}/entity-tree",
+			"write": false,
+			"access": "an Avito Advertising account and a key created on its API tab (not the key of the Avito profile)",
+			"groups": [
+				{
+					"name": "additionalFields",
+					"displayName": "Additional Fields"
+				}
+			],
+			"fields": [
+				{
+					"name": "accountId",
+					"displayName": "Account ID",
+					"type": "number",
+					"in": "path",
+					"key": "accountID",
+					"required": true,
+					"default": 0,
+					"integer": true
+				},
+				{
+					"name": "campaignIDs",
+					"displayName": "Campaign I Ds",
+					"type": "numberList",
+					"in": "query",
+					"key": "campaignIDs",
+					"group": "additionalFields",
+					"default": ""
+				}
+			],
+			"list": "campaigns"
+		},
+		{
+			"resource": "adsAccount",
 			"value": "listAccountUsers",
 			"name": "List Account Users",
 			"action": "List account users",
-			"description": "Returns the list of users with access to the advertising account, with their roles and the hasLoggedIn flag (whether the user has logged in to the account at least once). The method has no pagination and returns all users at once.",
+			"description": "Read. Returns the list of users with access to the advertising account, with their roles and the hasLoggedIn flag (whether the user has logged in to the account at least once). The method has no pagination — it returns all users at once.",
 			"method": "GET",
 			"path": "/ads/v1/account/{accountID}/users",
 			"write": false,
 			"access": "an Avito Advertising account and a key created on its API tab (not the key of the Avito profile)",
-			"rateLimit": 500,
 			"fields": [
 				{
 					"name": "accountId",
@@ -16980,12 +17891,17 @@
 			"value": "listAdvertisersByFilters",
 			"name": "List Advertisers by Filters",
 			"action": "List advertisers by filters",
-			"description": "Returns a paginated list of the account's advertisers. Available filters: list of ids, list of inns, list of roles (roles). Pagination parameters: limit - from 1 to 100 (default 20), page - from 1.",
+			"description": "Read. Returns a paginated list of the account's advertisers. Available filters: list of ids, list of inns, list of roles. Pagination parameters: limit — from 1 to 100 (default 20), page — from 1.",
 			"method": "POST",
 			"path": "/ads/v1/account/{accountID}/advertisers",
 			"write": false,
 			"access": "an Avito Advertising account and a key created on its API tab (not the key of the Avito profile)",
-			"rateLimit": 500,
+			"groups": [
+				{
+					"name": "filters",
+					"displayName": "Filters"
+				}
+			],
 			"fields": [
 				{
 					"name": "accountId",
@@ -17003,6 +17919,7 @@
 					"type": "numberList",
 					"in": "body",
 					"key": "filter.ids",
+					"group": "filters",
 					"default": "",
 					"description": "List of advertiser IDs."
 				},
@@ -17012,6 +17929,7 @@
 					"type": "stringList",
 					"in": "body",
 					"key": "filter.inns",
+					"group": "filters",
 					"default": "",
 					"description": "List of advertiser INNs."
 				},
@@ -17021,6 +17939,7 @@
 					"type": "multiOptions",
 					"in": "body",
 					"key": "filter.roles",
+					"group": "filters",
 					"default": [],
 					"options": [
 						{
@@ -17045,25 +17964,21 @@
 				"key": "page",
 				"sizeKey": "limit",
 				"max": 100,
-				"firstPage": 1,
+				"firstPage": 0,
 				"total": "total"
 			},
-			"list": "advertisers",
-			"objects": [
-				"filter"
-			]
+			"list": "advertisers"
 		},
 		{
 			"resource": "adsAccount",
 			"value": "listChildAccounts",
 			"name": "List Child Accounts",
 			"action": "List child accounts",
-			"description": "Returns the list of child accounts linked to the current (parent) account, together with their contracts. Child accounts on the same contract as the parent do not return contract information.",
+			"description": "Read. Returns the list of child accounts linked to the current (parent) account, together with their contracts. For child accounts on the same contract as the parent, contract information is not returned.",
 			"method": "GET",
 			"path": "/ads/v1/account/{accountID}/children",
 			"write": false,
 			"access": "an Avito Advertising account and a key created on its API tab (not the key of the Avito profile)",
-			"rateLimit": 500,
 			"fields": [
 				{
 					"name": "accountId",
@@ -17083,12 +17998,11 @@
 			"value": "listChildAccountsWithBalances",
 			"name": "List Child Accounts with Balances",
 			"action": "List child accounts with balances",
-			"description": "Returns the list of child accounts together with their balances (funds, bonuses). Useful for checking the result of transfers via funds-transfer / bonus-transfer.",
+			"description": "Read. Returns the list of child accounts together with their balances (funds, bonuses). Handy for checking the result of transfers via funds-transfer / bonus-transfer.",
 			"method": "GET",
 			"path": "/ads/v1/account/{accountID}/children-with-balances",
 			"write": false,
 			"access": "an Avito Advertising account and a key created on its API tab (not the key of the Avito profile)",
-			"rateLimit": 500,
 			"fields": [
 				{
 					"name": "accountId",
@@ -17108,12 +18022,17 @@
 			"value": "listContractsByFilters",
 			"name": "List Contracts by Filters",
 			"action": "List contracts by filters",
-			"description": "Returns a paginated list of the account's contracts. Available filters: ids (contract IDs), numbers (contract numbers), contractors and clients (filters by contract parties). Pagination parameters: limit - from 1 to 100 (default 20), page - from 1.",
+			"description": "Read. Returns a paginated list of the account's contracts. Available filters: ids (contract IDs), numbers (contract numbers), contractors and clients (filters by contract party). Pagination parameters: limit — from 1 to 100 (default 20), page — from 1.",
 			"method": "POST",
 			"path": "/ads/v1/account/{accountID}/contracts",
 			"write": false,
 			"access": "an Avito Advertising account and a key created on its API tab (not the key of the Avito profile)",
-			"rateLimit": 500,
+			"groups": [
+				{
+					"name": "filters",
+					"displayName": "Filters"
+				}
+			],
 			"fields": [
 				{
 					"name": "accountId",
@@ -17131,6 +18050,7 @@
 					"type": "numberList",
 					"in": "body",
 					"key": "filter.clients.ids",
+					"group": "filters",
 					"default": "",
 					"description": "List of advertiser IDs."
 				},
@@ -17140,6 +18060,7 @@
 					"type": "stringList",
 					"in": "body",
 					"key": "filter.clients.inns",
+					"group": "filters",
 					"default": "",
 					"description": "List of advertiser INNs."
 				},
@@ -17149,6 +18070,7 @@
 					"type": "multiOptions",
 					"in": "body",
 					"key": "filter.clients.roles",
+					"group": "filters",
 					"default": [],
 					"options": [
 						{
@@ -17172,6 +18094,7 @@
 					"type": "numberList",
 					"in": "body",
 					"key": "filter.contractors.ids",
+					"group": "filters",
 					"default": "",
 					"description": "List of advertiser IDs."
 				},
@@ -17181,6 +18104,7 @@
 					"type": "stringList",
 					"in": "body",
 					"key": "filter.contractors.inns",
+					"group": "filters",
 					"default": "",
 					"description": "List of advertiser INNs."
 				},
@@ -17190,6 +18114,7 @@
 					"type": "multiOptions",
 					"in": "body",
 					"key": "filter.contractors.roles",
+					"group": "filters",
 					"default": [],
 					"options": [
 						{
@@ -17213,6 +18138,7 @@
 					"type": "numberList",
 					"in": "body",
 					"key": "filter.ids",
+					"group": "filters",
 					"default": "",
 					"description": "List of contract IDs."
 				},
@@ -17222,6 +18148,7 @@
 					"type": "stringList",
 					"in": "body",
 					"key": "filter.numbers",
+					"group": "filters",
 					"default": "",
 					"description": "List of contract numbers."
 				}
@@ -17232,25 +18159,111 @@
 				"key": "page",
 				"sizeKey": "limit",
 				"max": 100,
-				"firstPage": 1,
+				"firstPage": 0,
 				"total": "total"
 			},
-			"list": "contracts",
-			"objects": [
-				"filter"
-			]
+			"list": "contracts"
+		},
+		{
+			"resource": "adsAccount",
+			"value": "listCounterGoals",
+			"name": "List Counter Goals",
+			"action": "Get counter goals",
+			"description": "Read. Returns the list of counter goals with their trigger conditions and the date of the last event.",
+			"method": "GET",
+			"path": "/ads/v1/account/{accountID}/pixel/counters/{counterID}/goals",
+			"write": false,
+			"access": "an Avito Advertising account and a key created on its API tab (not the key of the Avito profile)",
+			"fields": [
+				{
+					"name": "accountId",
+					"displayName": "Account ID",
+					"type": "number",
+					"in": "path",
+					"key": "accountID",
+					"required": true,
+					"default": 0,
+					"integer": true
+				},
+				{
+					"name": "counterId",
+					"displayName": "Counter ID",
+					"type": "number",
+					"in": "path",
+					"key": "counterID",
+					"required": true,
+					"default": 0,
+					"integer": true
+				}
+			],
+			"page": {
+				"kind": "page",
+				"in": "query",
+				"key": "page",
+				"sizeKey": "limit",
+				"max": 200,
+				"firstPage": 1
+			},
+			"list": "goals"
+		},
+		{
+			"resource": "adsAccount",
+			"value": "listCounters",
+			"name": "List Counters",
+			"action": "Get account counters",
+			"description": "Read. Returns the list of account counters. To get site icons, pass withFavicon=true.",
+			"method": "GET",
+			"path": "/ads/v1/account/{accountID}/pixel/counters",
+			"write": false,
+			"access": "an Avito Advertising account and a key created on its API tab (not the key of the Avito profile)",
+			"groups": [
+				{
+					"name": "additionalFields",
+					"displayName": "Additional Fields"
+				}
+			],
+			"fields": [
+				{
+					"name": "accountId",
+					"displayName": "Account ID",
+					"type": "number",
+					"in": "path",
+					"key": "accountID",
+					"required": true,
+					"default": 0,
+					"integer": true
+				},
+				{
+					"name": "withFavicon",
+					"displayName": "With Favicon",
+					"type": "boolean",
+					"in": "query",
+					"key": "withFavicon",
+					"group": "additionalFields",
+					"default": false,
+					"description": "Whether to set with favicon"
+				}
+			],
+			"page": {
+				"kind": "page",
+				"in": "query",
+				"key": "page",
+				"sizeKey": "limit",
+				"max": 200,
+				"firstPage": 1
+			},
+			"list": "counters"
 		},
 		{
 			"resource": "adsAccount",
 			"value": "removeUserFromAccount",
 			"name": "Remove User from Account",
 			"action": "Remove user from account",
-			"description": "Removes a user from the advertising account. The user's access to the account ends immediately after the request succeeds. userID in the path is the ID of the user to remove.",
+			"description": "Write. Removes a user from the advertising account. The user's access to the account ends immediately after the request succeeds. userID in the path is the ID of the user to remove.",
 			"method": "DELETE",
 			"path": "/ads/v1/account/{accountID}/delete-user/{userID}",
 			"write": true,
 			"access": "an Avito Advertising account and a key created on its API tab (not the key of the Avito profile)",
-			"rateLimit": 500,
 			"fields": [
 				{
 					"name": "accountId",
@@ -17281,13 +18294,12 @@
 			"value": "transferBonuses",
 			"name": "Transfer Bonuses",
 			"action": "Transfer bonuses between the parent account and a child account",
-			"description": "Transfers bonuses between a parent and a non-payer child account. The direction logic is the same as for funds-transfer: accountID in the path is the source, accountIdTo in the body is the recipient; to transfer from a child to the parent, the child account's token is required.",
+			"description": "Write. Transfers bonuses between a parent account and a non-paying child account. The direction logic is the same as in funds-transfer: accountID in the path is the source, accountIdTo in the body is the recipient; to transfer from a child account to the parent, the child account's token is required.",
 			"method": "POST",
 			"path": "/ads/v1/account/{accountID}/bonus-transfer",
 			"write": true,
 			"access": "an Avito Advertising account and a key created on its API tab (not the key of the Avito profile)",
 			"charges": true,
-			"rateLimit": 500,
 			"fields": [
 				{
 					"name": "accountId",
@@ -17328,13 +18340,12 @@
 			"value": "transferFunds",
 			"name": "Transfer Funds",
 			"action": "Transfer money between the parent account and a child account",
-			"description": "Transfers funds between a parent and a child account on the same contract. accountID in the path is the source account (funds are debited from it), accountIdTo in the body is the recipient account.",
+			"description": "Write. Transfers funds between a parent account and a child account on the same contract. accountID in the path is the source account (the money is debited from it), accountIdTo in the body is the recipient account.",
 			"method": "POST",
 			"path": "/ads/v1/account/{accountID}/funds-transfer",
 			"write": true,
 			"access": "an Avito Advertising account and a key created on its API tab (not the key of the Avito profile)",
 			"charges": true,
-			"rateLimit": 500,
 			"fields": [
 				{
 					"name": "accountId",
@@ -17372,15 +18383,160 @@
 		},
 		{
 			"resource": "adsAccount",
+			"value": "updateCounterGoal",
+			"name": "Update Counter Goal",
+			"action": "Update counter goal",
+			"description": "Write. Changes the goal name or type. The trigger condition is kept. Returns 204 with no body.",
+			"method": "PATCH",
+			"path": "/ads/v1/account/{accountID}/pixel/counters/{counterID}/goals/{goalID}",
+			"write": true,
+			"access": "an Avito Advertising account and a key created on its API tab (not the key of the Avito profile)",
+			"groups": [
+				{
+					"name": "additionalFields",
+					"displayName": "Additional Fields"
+				}
+			],
+			"fields": [
+				{
+					"name": "accountId",
+					"displayName": "Account ID",
+					"type": "number",
+					"in": "path",
+					"key": "accountID",
+					"required": true,
+					"default": 0,
+					"integer": true
+				},
+				{
+					"name": "counterId",
+					"displayName": "Counter ID",
+					"type": "number",
+					"in": "path",
+					"key": "counterID",
+					"required": true,
+					"default": 0,
+					"integer": true
+				},
+				{
+					"name": "goalId",
+					"displayName": "Goal ID",
+					"type": "number",
+					"in": "path",
+					"key": "goalID",
+					"required": true,
+					"default": 0,
+					"integer": true
+				},
+				{
+					"name": "name",
+					"displayName": "Name",
+					"type": "string",
+					"in": "body",
+					"key": "name",
+					"group": "additionalFields",
+					"default": "",
+					"description": "Goal name."
+				},
+				{
+					"name": "targetType",
+					"displayName": "Target Type",
+					"type": "options",
+					"in": "body",
+					"key": "targetType",
+					"group": "additionalFields",
+					"default": "purchase",
+					"options": [
+						{
+							"name": "Application filling out",
+							"value": "application_filling_out"
+						},
+						{
+							"name": "Contact",
+							"value": "contact"
+						},
+						{
+							"name": "Ecom",
+							"value": "ecom"
+						},
+						{
+							"name": "Purchase",
+							"value": "purchase"
+						},
+						{
+							"name": "Registration",
+							"value": "registration"
+						},
+						{
+							"name": "Subscription",
+							"value": "subscription"
+						},
+						{
+							"name": "Visit",
+							"value": "visit"
+						}
+					],
+					"description": "New goal type."
+				}
+			]
+		},
+		{
+			"resource": "adsAccount",
+			"value": "updateCounterSettings",
+			"name": "Update Counter Settings",
+			"action": "Update counter settings",
+			"description": "Write. Changes the counter name, the e-commerce event collection settings or the data layer name. Returns 204 with no body.",
+			"method": "PATCH",
+			"path": "/ads/v1/account/{accountID}/pixel/counters/{counterID}",
+			"write": true,
+			"access": "an Avito Advertising account and a key created on its API tab (not the key of the Avito profile)",
+			"fields": [
+				{
+					"name": "accountId",
+					"displayName": "Account ID",
+					"type": "number",
+					"in": "path",
+					"key": "accountID",
+					"required": true,
+					"default": 0,
+					"integer": true
+				},
+				{
+					"name": "counterId",
+					"displayName": "Counter ID",
+					"type": "number",
+					"in": "path",
+					"key": "counterID",
+					"required": true,
+					"default": 0,
+					"integer": true
+				},
+				{
+					"name": "requestBody",
+					"displayName": "Body",
+					"type": "json",
+					"in": "body",
+					"key": "",
+					"jsonKind": "object",
+					"required": true,
+					"description": "A missing field or null keeps the value. An empty request is rejected. dataLayerName cannot be reset to null.",
+					"default": "{}",
+					"example": {
+						"name": ""
+					}
+				}
+			]
+		},
+		{
+			"resource": "adsAccount",
 			"value": "updateUserRoleInAccount",
 			"name": "Update User Role in Account",
 			"action": "Update user role in account",
-			"description": "Changes the role of a user already added to the account. Available role values: admin (full access) and viewer (read-only). If you need to remove the user completely, use DELETE /ads/v1/account/{accountID}/delete-user/{userID}.",
+			"description": "Write. Changes the role of a user already added to the account. Available role values: admin (full access) and viewer (view only). To remove the user completely, use DELETE /ads/v1/account/{accountID}/delete-user/{userID}.",
 			"method": "POST",
 			"path": "/ads/v1/account/{accountID}/set-user-role",
 			"write": true,
 			"access": "an Avito Advertising account and a key created on its API tab (not the key of the Avito profile)",
-			"rateLimit": 500,
 			"fields": [
 				{
 					"name": "accountId",

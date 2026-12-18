@@ -231,6 +231,31 @@ export const EVENTS: Record<string, EventSpec> = {
 				.join('|'),
 		time: (j) => toMs(j.updatedAt),
 	},
+	newCarServiceBooking: {
+		name: 'New Car Service Booking',
+		description: 'A new booking request of a car service (online booking)',
+		request: () => ({
+			method: 'GET',
+			path: '/carservice/v1/bookings',
+			access: 'online booking for car services enabled for the account',
+		}),
+		list: '',
+		page: { kind: 'cursor', in: 'query', key: 'last', sizeKey: 'limit', size: 50, newestFirst: true },
+		id: (j) => String(j.id),
+		details: async (ctx, fresh) => {
+			const out: IDataObject[] = [];
+			for (const booking of fresh) {
+				const info = await avitoBody<IDataObject>(ctx, {
+					method: 'GET',
+					path: `/carservice/v1/bookings/${encodeURIComponent(String(booking.id))}/info`,
+					retry: false,
+					rateLimitHint: POLL_RATE_HINT,
+				});
+				out.push({ ...booking, ...info });
+			}
+			return out;
+		},
+	},
 	newBooking: {
 		name: 'New Booking',
 		description: 'A new booking of a short-term rent item',
@@ -284,7 +309,7 @@ export class AvitoPollTrigger implements INodeType {
 		group: ['trigger'],
 		version: [1],
 		subtitle: '={{$parameter["event"]}}',
-		description: `${PACKAGE_SUMMARY}, and start workflows on new Avito reviews, orders, chat messages, autoload uploads, calls, target actions, job applications, bookings and wallet operations (checked by polling)`,
+		description: `${PACKAGE_SUMMARY}, and start workflows on new Avito reviews, orders, chat messages, autoload uploads, calls, target actions, job applications, bookings, car service bookings and wallet operations (checked by polling)`,
 		defaults: { name: 'Avito Poll Trigger' },
 		polling: true,
 		inputs: [],

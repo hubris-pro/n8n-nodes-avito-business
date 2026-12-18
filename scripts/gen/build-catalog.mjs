@@ -38,6 +38,8 @@ function tr(ru, kind = '') {
 	const key = kind ? `${kind}: ${text}` : text;
 	usedTexts.add(key);
 	const en = TEXTS[key];
+	if (typeof en === 'string' && /^(op|whether):/i.test(en.trim()))
+		throw new Error(`translation of "${key}" keeps the key prefix: "${en}"`);
 	if (typeof en === 'string' && en.trim()) return en.trim();
 	missing[key] = '';
 	return '';
@@ -540,6 +542,8 @@ function buildOperation(section, method, apiPath, raw, pathItem) {
 			group: 'additionalFields',
 			...(selfId ? { name: 'userId', displayName: 'User ID' } : {}),
 		});
+		// A list Avito takes as one comma-separated value ("statuses=a,b"), as the document declares.
+		if (p.in === 'query' && p.explode === false && /List$|multiOptions/.test(field.type)) field.csv = true;
 		if (selfId) {
 			field.selfId = true;
 			field.type = 'number';

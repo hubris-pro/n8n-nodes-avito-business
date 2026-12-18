@@ -570,6 +570,132 @@ describe('poll events', () => {
 	});
 });
 
+describe('poll of car service bookings', () => {
+	const params = { event: 'newCarServiceBooking' };
+	const INFO = 'GET /carservice/v1/bookings/%s/info';
+	const infoRoute = (id: string, extra: IDataObject = {}) => ({
+		[INFO.replace('%s', id)]: ok({ id, car: `car-${id}`, ...extra }),
+	});
+	const booking = (id: string) => ({ id, status: 'new' });
+
+	it('asks for the first page with the page size and no cursor', async () => {
+		const { run, calls } = poll(params, () => ok([]));
+
+		await run();
+
+		expect(calls[0].path).toBe('/carservice/v1/bookings');
+		expect(calls[0].query).toEqual({ limit: '50' });
+	});
+
+	it('remembers the first poll and emits nothing', async () => {
+		const { run, calls, staticData } = poll(params, () => ok([booking('b2'), booking('b1')]));
+
+		const out = await run();
+
+		expect(out).toBeNull();
+		expect(calls).toHaveLength(1);
+		expect((staticData.seen as Array<{ id: string }>).map((e) => e.id).sort()).toEqual(['b1', 'b2']);
+	});
+
+	it('reads only the top page on the first poll of a full list', async () => {
+		const full = Array.from({ length: 50 }, (_, i) => booking(`b${i}`));
+		const { run, calls } = poll(params, () => ok(full));
+
+		await run();
+
+		expect(calls).toHaveLength(1);
+	});
+
+	it('continues from the ID of the last element when a full page holds nothing known', async () => {
+		const page = (from: number) => Array.from({ length: 50 }, (_, i) => booking(`n${from + i}`));
+		const staticData: IDataObject = {};
+		await poll(params, () => ok([booking('old')]), staticData).run();
+		const pages: Responder = (call) => {
+			if (call.path !== '/carservice/v1/bookings') return ok({ id: 'x' });
+			return call.query.last === 'n49' ? ok([booking('old')]) : ok(page(0));
+		};
+		const { run, calls } = poll(params, pages, staticData);
+
+		await run();
+
+		const lists = calls.filter((c) => c.path === '/carservice/v1/bookings');
+		expect(lists).toHaveLength(2);
+		expect(lists[1].query).toEqual({ limit: '50', last: 'n49' });
+	});
+
+	it('loads every new booking from /info and merges it into the list entry', async () => {
+		const staticData: IDataObject = {};
+		await poll(params, () => ok([booking('b1')]), staticData).run();
+		const { run, calls } = poll(
+			params,
+			routes({
+				'GET /carservice/v1/bookings': ok([booking('b3'), booking('b2'), booking('b1')]),
+				...infoRoute('b2', { car: 'Lada' }),
+				...infoRoute('b3', { car: 'Kia', status: 'confirmed' }),
+			}),
+			staticData,
+		);
+
+		const out = await run();
+
+		expect(calls.filter((c) => c.path.endsWith('/info')).map((c) => c.path).sort()).toEqual([
+			'/carservice/v1/bookings/b2/info',
+			'/carservice/v1/bookings/b3/info',
+		]);
+		expect(emitted(out)).toEqual(
+			expect.arrayContaining([
+				{ id: 'b2', status: 'new', car: 'Lada' },
+				{ id: 'b3', status: 'confirmed', car: 'Kia' },
+			]),
+		);
+		expect(emitted(out)).toHaveLength(2);
+	});
+
+	it('emits nothing and loads nothing when no booking is new', async () => {
+		const staticData: IDataObject = {};
+		await poll(params, () => ok([booking('b1')]), staticData).run();
+		const { run, calls } = poll(params, () => ok([booking('b1')]), staticData);
+
+		const out = await run();
+
+		expect(out).toBeNull();
+		expect(calls).toHaveLength(1);
+	});
+
+	it('shows the latest booking with its details in a manual run, without keeping state', async () => {
+		const { run, staticData } = poll(
+			params,
+			routes({ 'GET /carservice/v1/bookings': ok([booking('b1')]), ...infoRoute('b1', { car: 'Lada' }) }),
+			{},
+			'manual',
+		);
+
+		const out = await run();
+
+		expect(emitted(out)).toEqual([{ id: 'b1', status: 'new', car: 'Lada' }]);
+		expect(staticData).toEqual({});
+	});
+
+	it('does not wait or repeat when /info is rate limited, and points to the poll interval', async () => {
+		const staticData: IDataObject = {};
+		await poll(params, () => ok([booking('b1')]), staticData).run();
+		const { run, calls } = poll(
+			params,
+			(call) =>
+				call.path.endsWith('/info')
+					? { statusCode: 429, headers: { 'Retry-After': '2' }, body: {} }
+					: ok([booking('b2'), booking('b1')]),
+			staticData,
+		);
+
+		const error = await caught(run());
+
+		expect(error.description).toContain(POLL_RATE_HINT);
+		expect(calls.filter((c) => c.path.endsWith('/info'))).toHaveLength(1);
+		expect(sleep).not.toHaveBeenCalled();
+	});
+});
+
 describe('poll requests do not wait', () => {
 	const tooMany: Responder = () => ({
 		statusCode: 429,

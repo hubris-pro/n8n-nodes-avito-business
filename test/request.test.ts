@@ -166,6 +166,17 @@ describe('buildRequest lists', () => {
 		expect(parts.query).toEqual({ item_ids: '1,2,3' });
 	});
 
+	it('joins a csv list of strings into one comma-separated query value', () => {
+		const op = operation({
+			fields: [field({ name: 'statuses', type: 'multiOptions', key: 'statuses', csv: true })],
+		});
+
+		const parts = buildRequest(op, source({ statuses: ['paid', 'created'] }));
+
+		expect(parts.query).toEqual({ statuses: 'paid,created' });
+		expect(queryString(parts.query)).toBe('?statuses=paid%2Ccreated');
+	});
+
 	it('keeps a non-csv list as a list, which the query string repeats', () => {
 		const op = operation({
 			fields: [field({ name: 'ids', type: 'numberList', key: 'ids' })],

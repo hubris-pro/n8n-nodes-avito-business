@@ -1,9 +1,11 @@
+import { constants, createHmac, generateKeyPairSync, sign as cryptoSign } from 'node:crypto';
 import type { IDataObject } from 'n8n-workflow';
 import { sleep } from 'n8n-workflow';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearAccountIds, clearOwnTokens } from '../nodes/shared/api';
 import { AvitoTrigger } from '../nodes/AvitoTrigger/AvitoTrigger.node';
-import { fakeContext, ok, routes, type FakeOptions, type Responder } from './helpers';
+import { clearCarServiceKeys } from '../nodes/AvitoTrigger/lib/verify';
+import { caught, fakeContext, ok, routes, type Call, type FakeOptions, type Responder } from './helpers';
 
 vi.mock('n8n-workflow', async (orig) => ({
 	...(await orig<typeof import('n8n-workflow')>()),
@@ -377,12 +379,25 @@ describe('webhook', () => {
 		expect(out.workflowData).toBeDefined();
 	});
 
-	it('starts the workflow with the body of a digital goods notification', async () => {
-		const body = { orderId: 'o1', status: 'paid' };
+	it('answers a messenger notification without any signature or secret', async () => {
+		const { run, res } = receive({ source: 'messenger' }, messenger({ author_id: 1, user_id: 9, type: 'text' }), {
+			request: { headers: {} },
+		});
 
-		const out = await receive({ source: 'digitalGoodsOrders' }, body).run();
+		await run();
 
-		expect(out.workflowData).toEqual([[{ json: body }]]);
+		expect(res.status).toHaveBeenCalledWith(200);
+		expect(res.status).not.toHaveBeenCalledWith(403);
+	});
+
+	it('answers 200 and emits nothing for the HEAD check of a car service URL', async () => {
+		const { run, res } = receive({ source: 'carServiceBookings' }, undefined, { webhookName: 'setup' });
+
+		const out = await run();
+
+		expect(res.status).toHaveBeenCalledWith(200);
+		expect(out).toEqual({ noWebhookResponse: true });
+		expect(out.workflowData).toBeUndefined();
 	});
 });
 
@@ -415,6 +430,16 @@ describe('webhook of job applications', () => {
 		expect(calls).toEqual([]);
 	});
 
+	it('names the Avito Jobs tariff when the subscription list is refused', async () => {
+		const made = hook({ source: 'jobApplications' }, () => ({ statusCode: 403, body: { message: 'Forbidden' } }), {
+			staticData: { source: 'jobApplications', url: URL_NOW, secret: 's' },
+		});
+
+		const error = await caught(made.checkExists());
+
+		expect(error.description).toContain('Maximum subscription in Avito Jobs');
+	});
+
 	it('rejects a request without the secret', async () => {
 		const { run, res } = receive({ applyId: 'a1' }, {}, never);
 
@@ -432,7 +457,7 @@ describe('webhook of job applications', () => {
 		expect(res.status).toHaveBeenCalledWith(200);
 	});
 
-	it('loads the application by its ID and adds the ID to it', async () => {
+	it('loads the application by its ID and keeps the notification under its own key', async () => {
 		const { run, calls } = receive(
 			{ applyId: 'a1' },
 			{ 'x-secret': secret },
@@ -442,7 +467,9 @@ describe('webhook of job applications', () => {
 		const out = await run();
 
 		expect(calls[0].body).toEqual({ ids: ['a1'] });
-		expect(out.workflowData).toEqual([[{ json: { applyId: 'a1', id: 'a1', vacancy: 'Cook' } }]]);
+		expect(out.workflowData).toEqual([
+			[{ json: { notification: { applyId: 'a1' }, id: 'a1', vacancy: 'Cook' } }],
+		]);
 	});
 
 	it('does not wait or repeat when the load is rate limited', async () => {
@@ -481,7 +508,7 @@ describe('webhook of job applications', () => {
 
 	it('emits the plain notification when loading is off', async () => {
 		const { run, calls } = receive({ applyId: 'a1' }, { 'x-secret': secret }, never, {
-			options: { loadApplication: false },
+			options: { loadDetails: false },
 		});
 
 		const out = await run();
@@ -509,5 +536,539 @@ describe('webhook of job applications', () => {
 
 		expect(made.res.status).toHaveBeenCalledWith(403);
 		expect(out.workflowData).toBeUndefined();
+	});
+});
+
+describe('webhook of digital goods orders', () => {
+	const secret = 'dg-secret';
+	const body = { order_id: 'o1', status: 'paid' };
+
+	function receive(headers: IDataObject, respond: Responder, extra: IDataObject = {}, kept: IDataObject = { secret }) {
+		const made = fakeContext({ source: 'digitalGoodsOrders', ...extra }, respond, {
+			bodyData: body,
+			request: { headers },
+			staticData: { source: 'digitalGoodsOrders', ...kept },
+		});
+		return { ...made, run: () => trigger.webhook.call(made.ctx) };
+	}
+
+	it('accepts the kept secret in X-Secret and loads the order', async () => {
+		const { run, res, calls } = receive(
+			{ 'x-secret': secret },
+			routes({ 'GET /digital-goods/v1/orders/o1': ok({ id: 'o1', price: 100 }) }),
+		);
+
+		const out = await run();
+
+		expect(res.status).toHaveBeenCalledWith(200);
+		expect(calls).toHaveLength(1);
+		expect(out.workflowData).toEqual([[{ json: { notification: body, id: 'o1', price: 100 } }]]);
+	});
+
+	it('rejects a wrong secret and emits nothing', async () => {
+		const { run, res, calls } = receive({ 'x-secret': 'nope' }, never);
+
+		const out = await run();
+
+		expect(res.status).toHaveBeenCalledWith(403);
+		expect(out.workflowData).toBeUndefined();
+		expect(calls).toEqual([]);
+	});
+
+	it('rejects a secret that only starts like the kept one', async () => {
+		const { run, res } = receive({ 'x-secret': `${secret}x` }, never);
+
+		await run();
+
+		expect(res.status).toHaveBeenCalledWith(403);
+	});
+
+	it('rejects a request without X-Secret', async () => {
+		const { run, res } = receive({}, never);
+
+		await run();
+
+		expect(res.status).toHaveBeenCalledWith(403);
+	});
+
+	it('rejects everything when the kept secret is missing', async () => {
+		const { run, res } = receive({ 'x-secret': 'anything' }, never, {}, {});
+
+		await run();
+
+		expect(res.status).toHaveBeenCalledWith(403);
+	});
+
+	it('emits the plain notification when loading is off', async () => {
+		const { run, calls } = receive({ 'x-secret': secret }, never, { options: { loadDetails: false } });
+
+		const out = await run();
+
+		expect(out.workflowData).toEqual([[{ json: body }]]);
+		expect(calls).toEqual([]);
+	});
+
+	it('emits the notification with the load error when the order cannot be loaded', async () => {
+		const { run } = receive({ 'x-secret': secret }, () => ({ statusCode: 403, body: { message: 'Forbidden' } }));
+
+		const out = await run();
+
+		const [[item]] = out.workflowData as Array<Array<{ json: IDataObject }>>;
+		expect(item.json.order_id).toBe('o1');
+		expect(item.json.loadError).toContain('Forbidden');
+	});
+});
+
+describe('webhook of Safe Deal', () => {
+	const secret = 'sd-secret';
+	const body = { data: { orderId: 'ord/1' }, event: 'status' };
+	const signed = (raw: Buffer | string, key = secret) => createHmac('sha256', key).update(raw).digest('hex');
+
+	function receive(headers: IDataObject, request: IDataObject = {}, respond: Responder = never, extra: IDataObject = {}) {
+		const made = fakeContext({ source: 'safeDeal', ...extra }, respond, {
+			bodyData: body,
+			request: { headers, ...request },
+			staticData: { source: 'safeDeal', secret },
+		});
+		return { ...made, run: () => trigger.webhook.call(made.ctx) };
+	}
+
+	const signature = (value: string) => ({ 'x-avito-safedeal-signature': value });
+
+	it('accepts a valid HMAC of the raw body and loads the order', async () => {
+		const rawBody = Buffer.from(JSON.stringify(body));
+		const { run, res, calls } = receive(
+			signature(signed(rawBody)),
+			{ rawBody },
+			routes({ 'GET /safedeal/1/orders/ord%2F1': ok({ id: 'ord/1', state: 'paid' }) }),
+		);
+
+		const out = await run();
+
+		expect(res.status).toHaveBeenCalledWith(200);
+		expect(calls[0].url).toBe('https://api.avito.ru/safedeal/1/orders/ord%2F1');
+		expect(out.workflowData).toEqual([[{ json: { notification: body, id: 'ord/1', state: 'paid' } }]]);
+	});
+
+	it('accepts an upper-case hex signature', async () => {
+		const rawBody = Buffer.from('{"data":{"orderId":"1"}}');
+		const { run, res } = receive(
+			signature(signed(rawBody).toUpperCase()),
+			{ rawBody },
+			() => ok({ id: '1' }),
+		);
+
+		await run();
+
+		expect(res.status).toHaveBeenCalledWith(200);
+	});
+
+	it('rejects a signature made with another secret', async () => {
+		const rawBody = Buffer.from(JSON.stringify(body));
+		const { run, res, calls } = receive(signature(signed(rawBody, 'other')), { rawBody });
+
+		const out = await run();
+
+		expect(res.status).toHaveBeenCalledWith(403);
+		expect(out.workflowData).toBeUndefined();
+		expect(calls).toEqual([]);
+	});
+
+	it('rejects a signature of a changed body', async () => {
+		const rawBody = Buffer.from(JSON.stringify(body));
+		const { run, res } = receive(signature(signed('{"data":{}}')), { rawBody });
+
+		await run();
+
+		expect(res.status).toHaveBeenCalledWith(403);
+	});
+
+	it('rejects a signature that is not hex', async () => {
+		const { run, res } = receive(signature('not-hex!'), { rawBody: Buffer.from('{}') });
+
+		await run();
+
+		expect(res.status).toHaveBeenCalledWith(403);
+	});
+
+	it('rejects a request without the signature header', async () => {
+		const { run, res } = receive({}, { rawBody: Buffer.from(JSON.stringify(body)) });
+
+		await run();
+
+		expect(res.status).toHaveBeenCalledWith(403);
+	});
+
+	it('checks the raw bytes, not the parsed body, when they differ', async () => {
+		const rawBody = Buffer.from('{ "data": { "orderId": "1" } }');
+		const { run, res } = receive(
+			signature(signed(JSON.stringify({ data: { orderId: '1' } }))),
+			{ rawBody },
+			() => ok({}),
+		);
+
+		await run();
+
+		expect(res.status).toHaveBeenCalledWith(403);
+	});
+
+	it('falls back to the JSON of the parsed body when there is no raw body', async () => {
+		const { run, res } = receive(signature(signed(JSON.stringify(body))), {}, () => ok({ id: 'x' }));
+
+		await run();
+
+		expect(res.status).toHaveBeenCalledWith(200);
+	});
+
+	it('rejects everything when the kept secret is missing', async () => {
+		const made = fakeContext({ source: 'safeDeal' }, never, {
+			bodyData: body,
+			request: { headers: signature(signed(JSON.stringify(body))) },
+		});
+
+		await trigger.webhook.call(made.ctx);
+
+		expect(made.res.status).toHaveBeenCalledWith(403);
+	});
+
+	it('emits the plain notification when the body names no order', async () => {
+		const plain = { event: 'ping' };
+		const made = fakeContext({ source: 'safeDeal' }, never, {
+			bodyData: plain,
+			request: { headers: signature(signed(JSON.stringify(plain))) },
+			staticData: { secret },
+		});
+
+		const out = await trigger.webhook.call(made.ctx);
+
+		expect(out.workflowData).toEqual([[{ json: plain }]]);
+	});
+
+	it('emits the plain notification when loading is off', async () => {
+		const rawBody = Buffer.from(JSON.stringify(body));
+		const { run, calls } = receive(signature(signed(rawBody)), { rawBody }, never, {
+			options: { loadDetails: false },
+		});
+
+		const out = await run();
+
+		expect(out.workflowData).toEqual([[{ json: body }]]);
+		expect(calls).toEqual([]);
+	});
+});
+
+describe('webhook of car service bookings', () => {
+	const pair = generateKeyPairSync('rsa', { modulusLength: 2048 });
+	const otherPair = generateKeyPairSync('rsa', { modulusLength: 2048 });
+	const pem = (key: typeof pair.publicKey) => key.export({ type: 'spki', format: 'pem' }) as string;
+	const sign = (raw: Buffer, key = pair.privateKey) =>
+		cryptoSign('sha256', raw, { key, padding: constants.RSA_PKCS1_PSS_PADDING, saltLength: 32 }).toString('base64');
+	const body = { id: 'b/1', status: 'new' };
+	const rawBody = Buffer.from(JSON.stringify(body));
+	const CERT = 'GET /carservice/v1/bookings/sub/cert';
+
+	/** Answers the cert request with the public key and counts it; the booking details too. */
+	function avito(ttl: number, publicKey = pem(pair.publicKey)) {
+		const certCalls: Call[] = [];
+		const respond: Responder = routes({
+			[CERT]: (call) => {
+				certCalls.push(call);
+				return ok({ public_key: publicKey, ttl });
+			},
+			'GET /carservice/v1/bookings/b%2F1/info': ok({ id: 'b/1', car: 'Lada' }),
+		});
+		return { respond, certCalls };
+	}
+
+	function receive(signature: string | undefined, respond: Responder, extra: IDataObject = {}, raw = rawBody) {
+		const headers = signature === undefined ? {} : { 'x-avito-carservices-signature': signature };
+		const made = fakeContext({ source: 'carServiceBookings', ...extra }, respond, {
+			bodyData: body,
+			request: { headers, rawBody: raw },
+		});
+		return { ...made, run: () => trigger.webhook.call(made.ctx) };
+	}
+
+	beforeEach(() => {
+		clearCarServiceKeys();
+		vi.useFakeTimers({ toFake: ['Date'] });
+		vi.setSystemTime(new Date('2026-12-18T12:00:00Z'));
+	});
+
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
+	it('accepts a valid RSA-PSS signature and loads the booking', async () => {
+		const { respond, certCalls } = avito(3600);
+		const { run, res } = receive(sign(rawBody), respond);
+
+		const out = await run();
+
+		expect(res.status).toHaveBeenCalledWith(200);
+		expect(certCalls).toHaveLength(1);
+		expect(out.workflowData).toEqual([[{ json: { notification: body, id: 'b/1', car: 'Lada' } }]]);
+	});
+
+	it('rejects a signature made with another private key', async () => {
+		const { respond } = avito(3600);
+		const { run, res } = receive(sign(rawBody, otherPair.privateKey), respond);
+
+		const out = await run();
+
+		expect(res.status).toHaveBeenCalledWith(403);
+		expect(out.workflowData).toBeUndefined();
+	});
+
+	it('rejects a valid signature of another body', async () => {
+		const { respond } = avito(3600);
+		const { run, res } = receive(sign(Buffer.from('{"id":"other"}')), respond);
+
+		await run();
+
+		expect(res.status).toHaveBeenCalledWith(403);
+	});
+
+	it('rejects garbage in the signature header', async () => {
+		const { respond } = avito(3600);
+		const { run, res } = receive('@@not-a-signature@@', respond);
+
+		await run();
+
+		expect(res.status).toHaveBeenCalledWith(403);
+	});
+
+	it('rejects a request without the signature and does not fetch the key', async () => {
+		const { respond, certCalls } = avito(3600);
+		const { run, res } = receive(undefined, respond);
+
+		await run();
+
+		expect(res.status).toHaveBeenCalledWith(403);
+		expect(certCalls).toEqual([]);
+	});
+
+	it('rejects the notification when the key cannot be fetched', async () => {
+		const { run, res } = receive(sign(rawBody), () => ({ statusCode: 500, body: '' }));
+
+		const out = await run();
+
+		expect(res.status).toHaveBeenCalledWith(403);
+		expect(out.workflowData).toBeUndefined();
+	});
+
+	it('rejects the notification when the answer carries no public key', async () => {
+		const { run, res } = receive(sign(rawBody), () => ok({ ttl: 3600 }));
+
+		await run();
+
+		expect(res.status).toHaveBeenCalledWith(403);
+	});
+
+	it('keeps the key for ttl seconds: one cert request for two notifications', async () => {
+		const { respond, certCalls } = avito(3600);
+
+		await receive(sign(rawBody), respond).run();
+		await receive(sign(rawBody), respond).run();
+
+		expect(certCalls).toHaveLength(1);
+	});
+
+	it('does not keep the key when ttl is 0', async () => {
+		const { respond, certCalls } = avito(0);
+
+		await receive(sign(rawBody), respond).run();
+		await receive(sign(rawBody), respond).run();
+
+		expect(certCalls).toHaveLength(2);
+	});
+
+	it('fetches the key again after ttl has passed', async () => {
+		const { respond, certCalls } = avito(60);
+		await receive(sign(rawBody), respond).run();
+
+		vi.setSystemTime(new Date('2026-12-18T12:01:01Z'));
+		await receive(sign(rawBody), respond).run();
+
+		expect(certCalls).toHaveLength(2);
+	});
+
+	it('renews the key once when a signature is refused and accepts the new key', async () => {
+		let current = pem(otherPair.publicKey);
+		const certCalls: Call[] = [];
+		const respond: Responder = routes({
+			[CERT]: (call) => {
+				certCalls.push(call);
+				return ok({ public_key: current, ttl: 3600 });
+			},
+			'GET /carservice/v1/bookings/b%2F1/info': ok({ id: 'b/1' }),
+		});
+		await receive(sign(rawBody), respond).run();
+		current = pem(pair.publicKey);
+		vi.setSystemTime(new Date('2026-12-18T12:01:01Z'));
+
+		const { run, res } = receive(sign(rawBody), respond);
+		await run();
+
+		expect(certCalls).toHaveLength(2);
+		expect(res.status).toHaveBeenLastCalledWith(200);
+	});
+
+	it('renews the key at most once in 60 seconds, however many signatures are refused', async () => {
+		const { respond, certCalls } = avito(3600, pem(otherPair.publicKey));
+		await receive(sign(rawBody), respond).run();
+
+		vi.setSystemTime(new Date('2026-12-18T12:00:30Z'));
+		const second = receive(sign(rawBody), respond);
+		await second.run();
+
+		expect(certCalls).toHaveLength(1);
+		expect(second.res.status).toHaveBeenCalledWith(403);
+	});
+
+	it('renews the key again once the 60 seconds have passed', async () => {
+		const { respond, certCalls } = avito(3600, pem(otherPair.publicKey));
+		await receive(sign(rawBody), respond).run();
+
+		vi.setSystemTime(new Date('2026-12-18T12:01:01Z'));
+		await receive(sign(rawBody), respond).run();
+
+		expect(certCalls).toHaveLength(2);
+	});
+
+	it('emits the plain notification when loading is off', async () => {
+		const { respond } = avito(3600);
+		const { run, calls } = receive(sign(rawBody), respond, { options: { loadDetails: false } });
+
+		const out = await run();
+
+		expect(out.workflowData).toEqual([[{ json: body }]]);
+		expect(calls.map((c) => c.path)).toEqual(['/carservice/v1/bookings/sub/cert']);
+	});
+});
+
+describe('create and delete of car service and Safe Deal', () => {
+	it('subscribes car service bookings with the URL and keeps no secret', async () => {
+		const { create, calls, staticData } = hook(
+			{ source: 'carServiceBookings' },
+			routes({ 'POST /carservice/v1/bookings/sub/subscribe': ok({}) }),
+			{ staticData: { secret: 'left-over' } },
+		);
+
+		await create();
+
+		expect(calls[0].body).toEqual({ url: URL_NOW });
+		expect(staticData).toEqual({ source: 'carServiceBookings', url: URL_NOW });
+	});
+
+	it('unsubscribes car service bookings with an empty body', async () => {
+		const { remove, calls, staticData } = hook(
+			{ source: 'carServiceBookings' },
+			routes({ 'POST /carservice/v1/bookings/sub/unsubscribe': ok({}) }),
+			{ staticData: { source: 'carServiceBookings', url: URL_NOW } },
+		);
+
+		await remove();
+
+		expect(calls[0].body).toEqual({});
+		expect(staticData).toEqual({});
+	});
+
+	it('counts a missing car service subscription as removed', async () => {
+		const { remove } = hook(
+			{ source: 'carServiceBookings' },
+			() => ({ statusCode: 404, body: { message: 'gone' } }),
+			{ staticData: { source: 'carServiceBookings', url: URL_NOW } },
+		);
+
+		expect(await remove()).toBe(true);
+	});
+
+	it('removes the old Safe Deal webhook first, then subscribes and keeps the secret Avito made', async () => {
+		const { create, calls, staticData } = hook(
+			{ source: 'safeDeal' },
+			routes({
+				'POST /safedeal/1/webhook/unsubscribe': ok({}),
+				'POST /safedeal/1/webhook': ok({ secret: 'avito-made' }),
+			}),
+		);
+
+		await create();
+
+		expect(calls.map((c) => c.path)).toEqual(['/safedeal/1/webhook/unsubscribe', '/safedeal/1/webhook']);
+		expect(calls[1].body).toEqual({ url: URL_NOW });
+		expect(staticData).toEqual({ source: 'safeDeal', url: URL_NOW, secret: 'avito-made' });
+	});
+
+	it('reads the Safe Deal secret from result.secret too', async () => {
+		const { create, staticData } = hook(
+			{ source: 'safeDeal' },
+			routes({
+				'POST /safedeal/1/webhook/unsubscribe': ok({}),
+				'POST /safedeal/1/webhook': ok({ result: { secret: 'nested' } }),
+			}),
+		);
+
+		await create();
+
+		expect(staticData.secret).toBe('nested');
+	});
+
+	it('goes on when there was no Safe Deal webhook to remove', async () => {
+		const { create } = hook(
+			{ source: 'safeDeal' },
+			routes({
+				'POST /safedeal/1/webhook/unsubscribe': { statusCode: 404, body: { message: 'not found' } },
+				'POST /safedeal/1/webhook': ok({ secret: 's' }),
+			}),
+		);
+
+		expect(await create()).toBe(true);
+	});
+
+	it('fails and keeps nothing when Avito returns no Safe Deal secret', async () => {
+		const { create, staticData } = hook(
+			{ source: 'safeDeal' },
+			routes({ 'POST /safedeal/1/webhook/unsubscribe': ok({}), 'POST /safedeal/1/webhook': ok({ ok: true }) }),
+		);
+
+		await expect(create()).rejects.toThrow(/no secret/i);
+
+		expect(staticData).toEqual({});
+	});
+
+	it('unsubscribes Safe Deal and drops the kept secret', async () => {
+		const { remove, calls, staticData } = hook(
+			{ source: 'safeDeal' },
+			routes({ 'POST /safedeal/1/webhook/unsubscribe': ok({}) }),
+			{ staticData: { source: 'safeDeal', url: URL_NOW, secret: 's' } },
+		);
+
+		await remove();
+
+		expect(calls[0].path).toBe('/safedeal/1/webhook/unsubscribe');
+		expect(staticData).toEqual({});
+	});
+
+	it('counts a missing Safe Deal webhook as removed', async () => {
+		const { remove } = hook(
+			{ source: 'safeDeal' },
+			() => ({ statusCode: 404, body: { message: 'Not found' } }),
+			{ staticData: { source: 'safeDeal', url: URL_NOW, secret: 's' } },
+		);
+
+		expect(await remove()).toBe(true);
+	});
+
+	it('is always false in checkExists for car service and Safe Deal, which Avito cannot list', async () => {
+		const car = hook({ source: 'carServiceBookings' }, never, {
+			staticData: { source: 'carServiceBookings', url: URL_NOW },
+		});
+		const deal = hook({ source: 'safeDeal' }, never, {
+			staticData: { source: 'safeDeal', url: URL_NOW, secret: 's' },
+		});
+
+		expect(await car.checkExists()).toBe(false);
+		expect(await deal.checkExists()).toBe(false);
 	});
 });

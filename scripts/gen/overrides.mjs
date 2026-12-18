@@ -31,11 +31,12 @@ export const SECTIONS = {
 	auction: { include: true, access: 'the CPA auction in the category of the listing' },
 	cpa: { include: true, access: 'pay-per-target-action (CPA) enabled for the account' },
 	calltracking: { include: true, access: 'Avito call tracking enabled for the account' },
-	tariff: { include: true, access: 'a tariff of the Transport category (other accounts get 404)' },
-	'tariff-composition': { include: true, access: 'a real estate tariff' },
+	'tariff-composition': { include: true },
+	carservice: { include: true, access: 'online booking for car services enabled for the account' },
+	safedeal: { include: true, access: 'Safe Deal for business services enabled for the account' },
 	'accounts-hierarchy': { include: true, access: 'a company account with employees (account hierarchy)' },
 	'sbc-gateway': { include: true, access: 'discount mailings in the messenger (beta) enabled for the account' },
-	job: { include: true, access: 'an Avito Jobs employer account' },
+	job: { include: true, tariff: 'Maximum subscription in Avito Jobs' },
 	str: { include: true, access: 'short-term rent listings on the account' },
 	'realty-reports': { include: true, access: 'real estate listings on the account' },
 	'digital-goods': { include: true, access: 'digital goods selling enabled for the account' },
@@ -53,6 +54,10 @@ export const SECTIONS = {
 		reason: 'API for delivery companies; part of its methods are called by Avito on their side',
 	},
 	'avito-promo': { include: false, reason: 'API for advertising agencies with an agency contract' },
+	rkf: {
+		include: false,
+		reason: 'API of the Russian Kynological Federation that verifies dog breeders; sellers cannot use it',
+	},
 };
 
 /** Resources of the node. First matching rule wins: `paths` (regular expressions), then `section`. */
@@ -90,7 +95,7 @@ export const RESOURCES = [
 	{ value: 'cpaAuction', name: 'CPA Auction', section: 'auction' },
 	{ value: 'cpa', name: 'CPA Target Action', section: 'cpa' },
 	{ value: 'callTracking', name: 'Call Tracking', section: 'calltracking' },
-	{ value: 'tariff', name: 'Tariff', sections: ['tariff', 'tariff-composition'] },
+	{ value: 'tariff', name: 'Tariff', section: 'tariff-composition' },
 	{ value: 'accountHierarchy', name: 'Account Hierarchy', section: 'accounts-hierarchy' },
 	{ value: 'specialOffer', name: 'Discount Mailing', section: 'sbc-gateway' },
 	{ value: 'jobWebhook', name: 'Job Application Webhook', paths: [/^\/job\/v1\/applications\/webhooks?$/] },
@@ -101,6 +106,8 @@ export const RESOURCES = [
 	{ value: 'shortTermRent', name: 'Short-Term Rent', section: 'str' },
 	{ value: 'realtyAnalytics', name: 'Real Estate Analytics', section: 'realty-reports' },
 	{ value: 'digitalGoodsOrder', name: 'Digital Goods Order', section: 'digital-goods' },
+	{ value: 'carServiceBooking', name: 'Car Service Booking', section: 'carservice' },
+	{ value: 'safeDeal', name: 'Safe Deal Order', section: 'safedeal' },
 	{
 		value: 'adsCampaign',
 		name: 'Advertising Campaign',
@@ -147,6 +154,7 @@ export const HEADERS = {
 	'x-oauth-flow': false,
 	'x-authenticated-userid': false,
 	'if-modified-since': false,
+	'if-none-match': false,
 	// Replaced by X-Employee-Of.
 	'x-is-employee': false,
 	'x-employee-of': {
@@ -182,6 +190,27 @@ const AUTOLOAD_REPORTS_SUNSET =
 	'Avito returns less data since 8 September 2026 and turns the method off on 8 March 2027. Use the Autoload Report operations based on uploads (v4).';
 
 export const OPERATIONS = {
+	// ----- new sections (December 2026)
+	'GET /job/v1/resume/professions': { name: 'List Professions', value: 'listProfessions', tariff: false },
+	'GET /job/v1/geography': { name: 'Get Geography Directory', value: 'getGeographyDirectory' },
+	'GET /job/v2/vacancy/dict/{field}/dependencies': { name: 'Get Values by Profession', value: 'getValuesByProfession' },
+	'GET /carservice/v1/bookings': {
+		name: 'List Bookings',
+		value: 'listBookings',
+		// Newest first; "last" is the ID of the last booking of the previous page.
+		page: { kind: 'cursor', in: 'query', key: 'last', sizeKey: 'limit', nextFrom: 'id', list: '' },
+	},
+	'GET /carservice/v1/bookings/{bookingId}/info': { name: 'Get Booking', value: 'getBooking' },
+	'POST /carservice/v1/bookings/{bookingId}': { name: 'Update Booking', value: 'updateBooking', action: 'Update the status and data of a booking request' },
+	'GET /carservice/v1/bookings/sub/cert': { name: 'Get Webhook Public Key', value: 'getWebhookPublicKey' },
+	'POST /carservice/v1/bookings/sub/subscribe': { name: 'Subscribe to Bookings (Webhook)', value: 'subscribe' },
+	'POST /carservice/v1/bookings/sub/unsubscribe': { name: 'Unsubscribe From Bookings (Webhook)', value: 'unsubscribe' },
+	'POST /carservice/v1/settings': { name: 'Update Settings', value: 'updateSettings', action: 'Turn online booking and the robot call on or off' },
+	'POST /safedeal/1/webhook': { name: 'Subscribe to Status Changes (Webhook)', value: 'subscribe' },
+	'POST /safedeal/1/webhook/unsubscribe': { name: 'Unsubscribe From Status Changes (Webhook)', value: 'unsubscribe' },
+	'GET /ads/v1/account/{accountID}/entity-tree': { name: 'Get Entity Tree', value: 'getEntityTree', action: 'Get the tree of campaigns, ad groups and creatives' },
+	'GET /ads/v1/account/{accountID}/pixel/counters': { name: 'List Counters', value: 'listCounters' },
+	'GET /ads/v1/account/{accountID}/pixel/counters/{counterID}/goals': { name: 'List Counter Goals', value: 'listCounterGoals' },
 	// ----- naming of long or unclear summaries
 	'GET /core/v1/accounts/self': { name: 'Get Account', value: 'getAccount', action: 'Get the account of the credential' },
 	'GET /core/v1/accounts/{user_id}/balance/': { name: 'Get Wallet Balance', value: 'getWalletBalance' },
@@ -223,8 +252,16 @@ export const OPERATIONS = {
 	'GET /auction/1/bids': { name: 'Get Bids', value: 'getBids' },
 	'POST /cpa/v1/createComplaint': { name: 'Create Call Complaint', value: 'createCallComplaint' },
 	'POST /cpa/v1/createComplaintByActionId': { name: 'Create Complaint by Action ID', value: 'createComplaintByActionId' },
-	'GET /api/1/partner/tariff/info': { name: 'Get Real Estate Tariff', value: 'getRealEstateTariff' },
-	'GET /tariff/info/1': { name: 'Get Transport Tariff', value: 'getTransportTariff' },
+	'GET /api/1/partner/tariff/info': {
+		name: 'Get Real Estate Tariff',
+		value: 'getRealEstateTariff',
+		access: 'a real estate tariff',
+	},
+	'GET /tariff/info/1': {
+		name: 'Get Transport Tariff',
+		value: 'getTransportTariff',
+		access: 'a tariff of the Transport category (other accounts get 404)',
+	},
 	'POST /linkItemsV1': { name: 'Link Items to Employee', value: 'linkItemsToEmployee', action: 'Attach items to an employee or move them between employees' },
 	'GET /getAhInfoV1': { name: 'Get Hierarchy Info', value: 'getHierarchyInfo' },
 	'GET /checkAhUserV2': { name: 'Check User Status (v2)', value: 'checkUserStatusV2' },

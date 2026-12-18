@@ -49,8 +49,9 @@ export interface FakeOptions {
 	own?: Responder;
 	/** Answer of POST /token; defaults to a fresh token. */
 	token?: Responder;
-	/** Webhook pieces. */
+	/** Webhook pieces: the request object (headers, optional `rawBody` Buffer) and the webhook name. */
 	request?: IDataObject;
+	webhookName?: string;
 	bodyData?: IDataObject;
 }
 
@@ -183,6 +184,8 @@ export function fakeContext(params: IDataObject, respond: Responder, options: Fa
 		getWorkflowStaticData: () => staticData,
 		getMode: () => options.mode ?? 'trigger',
 		getNodeWebhookUrl: () => options.webhookUrl ?? 'https://n8n.example.com/webhook/abc/webhook',
+		getWebhookName: () => options.webhookName ?? 'default',
+		getWorkflow: () => ({ id: 'wf1' }),
 		getRequestObject: () => options.request ?? { headers: {} },
 		getResponseObject: () => res,
 		getBodyData: () => options.bodyData ?? {},
