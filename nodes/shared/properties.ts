@@ -14,7 +14,7 @@ function exampleText(example: unknown): string | undefined {
 
 function describe(field: CatalogField): string | undefined {
 	const parts = [field.description];
-	if (field.selfId) parts.push('Leave empty to use the account of the credential.');
+	if (field.selfId) parts.push('Leave empty or 0 to use the account of the credential.');
 	if (field.type === 'stringList' || field.type === 'numberList') parts.push(LIST_HINT);
 	if (field.type === 'json') {
 		const example = exampleText(field.example);

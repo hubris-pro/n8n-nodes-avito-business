@@ -2,11 +2,11 @@
 
 [Русская версия](README.ru.md)
 
-n8n community node for the [Avito Business API](https://www.avito.ru/developers/api-catalog). It covers the API an Avito business account can use: items and their statistics, prices, the account and its wallet, autoload, messenger, reviews and rating, orders, labels and stocks, promotion services, target action prices, autostrategies, CPA and call tracking, tariffs, the account hierarchy, discount mailings, Avito Jobs (vacancies, applications, resumes), short-term rent, real estate analytics, digital goods and Avito Advertising — <!-- generated:count -->
+n8n community node for the [Avito Business API](https://www.avito.ru/developers/api-catalog). It covers the API an Avito business account can use: items and their statistics, prices, the account and its wallet, autoload, messenger, reviews and rating, orders, labels and stocks, promotion services, target action prices, autostrategies, CPA and call tracking, tariffs, the account hierarchy, discount mailings, Avito Jobs (vacancies, applications, resumes), short-term rent, real estate analytics, digital goods, online booking for car services, Safe Deal and Avito Advertising — <!-- generated:count -->
 209 operations in 36 resources
 <!-- /generated:count -->.
 
-A webhook trigger starts workflows on new chat messages, job applications and digital goods orders; a polling trigger watches reviews, orders, autoload uploads, calls, target actions, bookings and wallet operations that Avito does not push.
+A webhook trigger starts workflows on new chat messages, job applications, digital goods orders, car service bookings and Safe Deal orders; a polling trigger watches reviews, orders, autoload uploads, calls, target actions, bookings and wallet operations that Avito does not push.
 
 The Avito node works on its own in a workflow and as a tool of the n8n AI Agent.
 
@@ -30,14 +30,14 @@ In n8n open **Settings → Community Nodes → Install**, enter `n8n-nodes-avito
 The node and the triggers use one credential, **Avito API**, with the Client ID and the Client Secret of the account:
 
 1. Sign in to Avito with the main account of the business (not an employee: Avito refuses many methods to employee keys).
-2. Open **Profile → Settings → API integrations** (Avito calls it «Интеграции» / «Для профессионалов → API»), and copy the **Client ID** and the **Client Secret**.
+2. Open **Integrations and API** ([avito.ru/professionals/api](https://www.avito.ru/professionals/api), «Интеграции и API») and copy the **Client ID** and the **Client Secret**.
 3. In n8n create an **Avito API** credential, paste both and click **Test**: the test gets an access token and reads the account (`GET /core/v1/accounts/self`).
 
 Avito shows the keys only to an account with a tariff. Any plan will do, also the pay-per-view plan without a subscription. Avito documents the Messenger API for the Maximum subscription (Extended or Maximum for services); in our checks in December 2026 chats, image uploads and messenger webhooks also worked on a plan without a subscription.
 
 The node gets access tokens with the client credentials flow and keeps them with the credential. An Avito token lives 24 hours; when Avito refuses an expired token (it answers 403, not 401), the node gets a new one and sends the request again. Old n8n versions that renew stored tokens only on 401 are covered too: the node then keeps a fresh token in memory.
 
-Most operations take a **User ID** (the Avito account). Leave it empty to use the account of the credential.
+Most operations take a **User ID** (the Avito account). Leave it empty or 0 to use the account of the credential.
 
 Apps that act for other Avito accounts use the authorization code flow and OAuth scopes; the description of every operation names its scope:
 
@@ -123,10 +123,14 @@ List operations have **Return All** and **Limit** and read page after page for y
 **Avito Trigger** (webhooks) subscribes its URL at Avito when the workflow is activated and removes the subscription when it is deactivated (a subscription that is already gone counts as removed):
 
 - **Messenger**: every new message in Avito chats. "Only Incoming Messages" (on by default) skips messages the account itself sends, so a workflow that replies does not trigger itself; "Message Types" keeps only some types.
-- **Job Applications**: new and updated applications to vacancies. The trigger gives Avito a random secret and accepts only requests with it in `X-Secret`; it loads the full application by the ID Avito sends.
-- **Digital Goods Orders**: status changes of digital goods orders. Avito keeps one such webhook per account: activation replaces a URL another service may have set.
+- **Job Applications**: new and updated applications to vacancies (Maximum subscription in Avito Jobs). The trigger gives Avito a random secret and accepts only requests with it in `X-Secret`.
+- **Digital Goods Orders**: status changes of digital goods orders, checked by the secret in `X-Secret`.
+- **Car Service Bookings**: new booking requests of a car service; the RSA-PSS signature is checked with Avito's public key (kept as long as Avito allows).
+- **Safe Deal Orders**: status changes of Safe Deal orders for business services; the HMAC-SHA256 signature is checked with the secret Avito gives.
 
-**Avito Poll Trigger** checks Avito on the schedule you set: New Review, New Order, Order Status Changed, New Chat Message, Autoload Upload Finished, New Call (Call Tracking), New CPA Call, New CPA Chat, New Job Application, New Digital Goods Order, New Wallet Operation, New Booking. The first poll after activation only remembers what is there; later polls return what is new. A manual run shows the latest element, or nothing when there is none yet.
+For digital goods, car service bookings and Safe Deal, Avito keeps one webhook per account: activation replaces a URL another service may have set, and deactivation removes it. For the sources that send only an ID, "Load Details" (on by default) loads the application, order or booking.
+
+**Avito Poll Trigger** checks Avito on the schedule you set: New Review, New Order, Order Status Changed, New Chat Message, Autoload Upload Finished, New Call (Call Tracking), New CPA Call, New CPA Chat, New Job Application, New Digital Goods Order, New Wallet Operation, New Car Service Booking, New Booking. The first poll after activation only remembers what is there; later polls return what is new. A manual run shows the latest element, or nothing when there is none yet.
 
 ## Tariffs and access
 

@@ -158,7 +158,7 @@ describe('fieldProperty', () => {
 		);
 
 		expect(property.required).toBeUndefined();
-		expect(property.description).toBe('Account. Leave empty to use the account of the credential.');
+		expect(property.description).toBe('Account. Leave empty or 0 to use the account of the credential.');
 	});
 
 	it('names a binary field as an input and defaults to "data"', () => {

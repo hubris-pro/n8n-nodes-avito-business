@@ -42,7 +42,7 @@ export class AvitoApi implements ICredentialType {
 			required: true,
 			default: '',
 			description:
-				'Avito → Profile → Settings → API integrations: the Client ID of the account. Use the key of the main company account: Avito refuses many methods to employee keys.',
+				'Avito → Integrations and API (avito.ru/professionals/api): the Client ID of the account. Use the key of the main company account: Avito refuses many methods to employee keys.',
 		},
 		{
 			displayName: 'Client Secret',
@@ -52,7 +52,7 @@ export class AvitoApi implements ICredentialType {
 			required: true,
 			default: '',
 			description:
-				'Avito → Profile → Settings → API integrations: the Client Secret of the account. The node gets access tokens with it and renews them every 24 hours.',
+				'Avito → Integrations and API (avito.ru/professionals/api): the Client Secret of the account. The node gets access tokens with it and renews them every 24 hours.',
 		},
 	];
 
@@ -91,7 +91,7 @@ export class AvitoApi implements ICredentialType {
 				properties: {
 					value: 403,
 					message:
-						'Avito refused the access token. Check the Client ID and Client Secret: Avito → Profile → Settings → API integrations.',
+						'Avito refused the access token. Check the Client ID and Client Secret: Avito → Integrations and API (avito.ru/professionals/api).',
 				},
 			},
 		],

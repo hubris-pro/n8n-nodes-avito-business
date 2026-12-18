@@ -147,10 +147,10 @@ export function errorHint(context: HintContext): string | undefined {
 	const { statusCode, message = '' } = context;
 	const m = message.toLowerCase();
 	if (/invalid access token|token (is )?(expired|invalid)/.test(m)) {
-		return 'Avito did not accept the access token even after getting a new one. Check the Client ID and Client Secret in the credential: Avito → Profile → Settings → API integrations.';
+		return 'Avito did not accept the access token even after getting a new one. Check the Client ID and Client Secret in the credential: Avito → Integrations and API (avito.ru/professionals/api).';
 	}
 	if (/unauthorized_client|invalid_client|client.*not authorized/.test(m)) {
-		return 'Avito does not accept this Client ID and Client Secret. Copy them again from Avito → Profile → Settings → API integrations.';
+		return 'Avito does not accept this Client ID and Client Secret. Copy them again from Avito → Integrations and API (avito.ru/professionals/api).';
 	}
 	if (/invalid x-projectid/.test(m)) {
 		return 'Avito Advertising methods work only with a key created in the Avito Advertising account (Account → API, by an administrator), not with the key of an Avito profile.';

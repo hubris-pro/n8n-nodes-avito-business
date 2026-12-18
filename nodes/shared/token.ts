@@ -63,7 +63,7 @@ export async function fetchToken(
 	if (!token) {
 		if (answer.error || status === 400 || status === 401 || status === 403) {
 			throw new TokenError(
-				'Avito does not accept this Client ID and Client Secret. Copy them again from Avito → Profile → Settings → API integrations.',
+				'Avito does not accept this Client ID and Client Secret. Copy them again from Avito → Integrations and API (avito.ru/professionals/api).',
 			);
 		}
 		if (status === 429) throw new TokenError('Avito rate limit reached while getting an access token. Retry in a minute.');

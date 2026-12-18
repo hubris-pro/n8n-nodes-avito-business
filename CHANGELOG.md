@@ -1,0 +1,9 @@
+# Changelog
+
+## 0.1.0
+
+- First release: the **Avito** node for the Avito Business API (209 operations in 36 resources), built from the official Avito API catalog of December 2026, with English texts for every operation and field.
+- **Avito API** credential with the Client ID and Client Secret: the node gets access tokens itself and renews them when Avito refuses an expired one (Avito answers 403, not 401); the credential test reads the account.
+- **Avito Trigger** (webhooks): messenger, job applications, digital goods orders, car service bookings and Safe Deal orders; secrets and signatures are checked; deactivation removes the subscription.
+- **Avito Poll Trigger**: reviews, orders, chat messages, autoload uploads, calls, target actions, job applications, digital goods orders, wallet operations, car service bookings and short-term rent bookings.
+- Operations that need a paid tariff, spend money or are deprecated are marked in their names; 403 errors name the tariff, service or scope; 429 is retried with growing pauses up to a minute.
