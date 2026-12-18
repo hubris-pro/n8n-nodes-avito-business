@@ -78,21 +78,29 @@ describe('avitoRequest success', () => {
 		expect(calls[0].query).toEqual({ a: '1', ids: ['5', '6'] });
 	});
 
-	it('sends no content type and no body for a GET', async () => {
+	it('sends the JSON body of a GET when the method has one, as some Avito methods do', async () => {
 		const { ctx, calls } = scripted([ok()]);
 
 		await avitoRequest(ctx, { path: '/v1/x', body: { a: 1 } });
 
-		expect(calls[0].options.body).toBeUndefined();
-		expect(calls[0].headers).not.toHaveProperty('Content-Type');
+		expect(calls[0].body).toEqual({ a: 1 });
 	});
 
-	it('sends no content type for a request without a body', async () => {
+	it('sends the JSON content type even without a body, as some Avito gateways require it', async () => {
 		const { ctx, calls } = scripted([ok()]);
 
 		await avitoRequest(ctx, { method: 'DELETE', path: '/v1/x' });
 
-		expect(calls[0].headers).not.toHaveProperty('Content-Type');
+		expect(calls[0].options.body).toBeUndefined();
+		expect(calls[0].headers).toHaveProperty('Content-Type', 'application/json');
+	});
+
+	it('sends an empty JSON object as text, so n8n does not drop it', async () => {
+		const { ctx, calls } = scripted([ok()]);
+
+		await avitoRequest(ctx, { method: 'POST', path: '/v1/x', body: {} });
+
+		expect(calls[0].options.body).toBe('{}');
 	});
 
 	it('sends no JSON content type for a multipart body', async () => {

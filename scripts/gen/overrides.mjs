@@ -10,7 +10,7 @@
 export const SECTIONS = {
 	item: { include: true },
 	user: { include: true },
-	autoload: { include: true },
+	autoload: { include: true, tariff: 'Avito tariff that includes autoload (Extended subscription or higher)' },
 	messenger: {
 		include: true,
 		tariff: 'Avito tariff that includes the Messenger API (Maximum for goods; Extended or Maximum for services)',
@@ -186,13 +186,35 @@ export const HEADERS = {
  * - output: a file answer; custom: a hand-written handler;
  * - fields: per field key, changes of the generated field (e.g. { csv: true }).
  */
+/** Avito lists the campaign types only in the description. */
+const CAMPAIGN_TYPE = {
+	type: 'options',
+	options: [
+		{ name: 'Autopilot (AP)', value: 'AP', description: 'Promotes every car on sale' },
+		{ name: 'Autostrategy (AS)', value: 'AS', description: 'Promotes a set number of cars on sale' },
+	],
+	// AP needs no items and no dates, so the default gives a working request.
+	default: 'AP',
+};
+
 const AUTOLOAD_REPORTS_SUNSET =
 	'Avito returns less data since 8 September 2026 and turns the method off on 8 March 2027. Use the Autoload Report operations based on uploads (v4).';
 
 export const OPERATIONS = {
+	// ----- what Avito checks beyond its documents (found by live checks)
+	'GET /autoload/v1/user-docs/tree': { tariff: false },
+	'GET /autoload/v1/user-docs/node/{node_slug}/fields': { tariff: false },
+	'POST /cpa/v1/phonesInfoFromChats': { fields: { dateTimeFrom: { type: 'dateTime', dateFormat: 'dateTime' } } },
+	'POST /order-management/1/order/checkConfirmationCode': {
+		fields: { confirmCode: { required: true }, parcelID: { required: true } },
+	},
+	'POST /promotion/v1/items/services/orders/status': { fields: { orderId: { required: true } } },
+	'GET /job/v2/vacancies': { pagePatch: { min: 10 } },
+	'POST /autostrategy/v1/budget': { fields: { campaignType: CAMPAIGN_TYPE } },
+	'POST /autostrategy/v1/campaign/create': { fields: { campaignType: CAMPAIGN_TYPE } },
 	// ----- new sections (December 2026)
 	'GET /job/v1/resume/professions': { name: 'List Professions', value: 'listProfessions', tariff: false },
-	'GET /job/v1/geography': { name: 'Get Geography Directory', value: 'getGeographyDirectory' },
+	'GET /job/v1/geography': { name: 'Get Geography Directory', value: 'getGeographyDirectory', tariff: false },
 	'GET /job/v2/vacancy/dict/{field}/dependencies': { name: 'Get Values by Profession', value: 'getValuesByProfession' },
 	'GET /carservice/v1/bookings': {
 		name: 'List Bookings',
@@ -217,7 +239,23 @@ export const OPERATIONS = {
 	'POST /core/v1/accounts/operations_history/': { name: 'Get Operations History', value: 'getOperationsHistory' },
 	'POST /stats/v1/accounts/{user_id}/items': { name: 'Get Item Statistics', value: 'getItemStatistics' },
 	'POST /stats/v2/accounts/{user_id}/items': { name: 'Get Profile Statistics', value: 'getProfileStatistics' },
-	'POST /stats/v2/accounts/{user_id}/spendings': { name: 'Get Spending Statistics', value: 'getSpendingStatistics' },
+	'POST /stats/v2/accounts/{user_id}/spendings': {
+		name: 'Get Spending Statistics',
+		value: 'getSpendingStatistics',
+		// Avito lists the spending types only in the description.
+		fields: {
+			spendingTypes: {
+				type: 'multiOptions',
+				options: [
+					{ name: 'All', value: 'all' },
+					{ name: 'Commission', value: 'commission' },
+					{ name: 'Placement', value: 'presence' },
+					{ name: 'Promotion', value: 'promotion' },
+					{ name: 'Other', value: 'rest' },
+				],
+			},
+		},
+	},
 	'POST /core/v1/accounts/{user_id}/calls/stats/': { name: 'Get Call Statistics', value: 'getCallStatistics' },
 	'POST /core/v1/accounts/{userId}/vas/prices': { name: 'Get Prices', value: 'getPrices', action: 'Get prices of promotion services and available badges' },
 	'PUT /core/v1/accounts/{user_id}/items/{item_id}/vas': { name: 'Apply Service', value: 'applyService', charges: true },
@@ -243,7 +281,10 @@ export const OPERATIONS = {
 	'POST /cpxpromo/1/setAuto': { name: 'Set Automatic Price', value: 'setAutomaticPrice', charges: true },
 	'POST /cpxpromo/1/setManual': { name: 'Set Manual Price', value: 'setManualPrice', charges: true },
 	'POST /cpxpromo/1/remove': { name: 'Stop Promotion', value: 'stopPromotion' },
-	'GET /trx-promo/1/commissions': { name: 'Get Commissions', value: 'getCommissions', action: 'Check availability of the promotion and the commission' },
+	'GET /trx-promo/1/commissions': {
+		exclude:
+			'Avito takes the item IDs only as the JSON body of a GET request, and n8n never sends a body with GET (checked: query and POST are refused)',
+	},
 	'POST /trx-promo/1/apply': { charges: true },
 	'POST /autostrategy/v1/campaign/create': { charges: true },
 	'POST /autostrategy/v1/campaign/edit': { charges: true },
@@ -278,7 +319,12 @@ export const OPERATIONS = {
 	'GET /job/v1/applications/get_states': { name: 'List Statuses', value: 'listStatuses' },
 	'GET /realty/v1/accounts/{user_id}/items/{item_id}/bookings': { name: 'List Bookings', value: 'listBookings' },
 	'POST /realty/v1/report/create/{itemId}': { name: 'Get Report', value: 'getReport' },
-	'GET /realty/v1/marketPriceCorrespondence/{itemId}/{price}': { name: 'Check Price Against Market', value: 'checkPriceAgainstMarket' },
+	'GET /realty/v1/marketPriceCorrespondence/{itemId}/{price}': {
+		name: 'Check Price Against Market',
+		value: 'checkPriceAgainstMarket',
+		// Avito answers "Недоступно в текущем тарифе" without it.
+		tariff: 'real estate tariff with market price analytics',
+	},
 	'POST /ads/v1/account/{accountID}': { exclude: 'creates an account in the Avito Advertising sandbox only' },
 	'POST /ads/v1/account/{accountID}/bonus-transfer': { name: 'Transfer Bonuses', value: 'transferBonuses', charges: true, action: 'Transfer bonuses between the parent account and a child account' },
 	'POST /ads/v1/account/{accountID}/funds-transfer': { name: 'Transfer Funds', value: 'transferFunds', charges: true, action: 'Transfer money between the parent account and a child account' },

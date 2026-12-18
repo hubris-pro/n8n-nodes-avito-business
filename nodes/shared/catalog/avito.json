@@ -688,12 +688,34 @@
 				{
 					"name": "spendingTypes",
 					"displayName": "Spending Types",
-					"type": "stringList",
+					"type": "multiOptions",
 					"in": "body",
 					"key": "spendingTypes",
 					"required": true,
-					"default": "",
-					"description": "Set of required spending types."
+					"default": [],
+					"description": "Set of required spending types.",
+					"options": [
+						{
+							"name": "All",
+							"value": "all"
+						},
+						{
+							"name": "Commission",
+							"value": "commission"
+						},
+						{
+							"name": "Other",
+							"value": "rest"
+						},
+						{
+							"name": "Placement",
+							"value": "presence"
+						},
+						{
+							"name": "Promotion",
+							"value": "promotion"
+						}
+					]
 				}
 			],
 			"list": "result.groupings"
@@ -1124,6 +1146,7 @@
 			"method": "GET",
 			"path": "/autoload/v4/uploads/current",
 			"write": false,
+			"tariff": "Avito tariff that includes autoload (Extended subscription or higher)",
 			"fields": []
 		},
 		{
@@ -1135,6 +1158,7 @@
 			"method": "GET",
 			"path": "/autoload/v2/reports/items",
 			"write": false,
+			"tariff": "Avito tariff that includes autoload (Extended subscription or higher)",
 			"deprecated": "Avito returns less data since 8 September 2026 and turns the method off on 8 March 2027. Use the Autoload Report operations based on uploads (v4).",
 			"fields": [
 				{
@@ -1159,6 +1183,7 @@
 			"method": "GET",
 			"path": "/autoload/v2/reports/last_completed_report",
 			"write": false,
+			"tariff": "Avito tariff that includes autoload (Extended subscription or higher)",
 			"deprecated": "Avito returns less data since 8 September 2026 and turns the method off on 8 March 2027. Use the Autoload Report operations based on uploads (v4).",
 			"fields": []
 		},
@@ -1171,6 +1196,7 @@
 			"method": "GET",
 			"path": "/autoload/v3/reports/last_completed_report",
 			"write": false,
+			"tariff": "Avito tariff that includes autoload (Extended subscription or higher)",
 			"deprecated": "Avito returns less data since 8 September 2026 and turns the method off on 8 March 2027. Use the Autoload Report operations based on uploads (v4).",
 			"fields": []
 		},
@@ -1183,6 +1209,7 @@
 			"method": "GET",
 			"path": "/autoload/v4/uploads/last_successful",
 			"write": false,
+			"tariff": "Avito tariff that includes autoload (Extended subscription or higher)",
 			"fields": []
 		},
 		{
@@ -1194,6 +1221,7 @@
 			"method": "GET",
 			"path": "/autoload/v2/reports/{report_id}",
 			"write": false,
+			"tariff": "Avito tariff that includes autoload (Extended subscription or higher)",
 			"deprecated": "Avito returns less data since 8 September 2026 and turns the method off on 8 March 2027. Use the Autoload Report operations based on uploads (v4).",
 			"fields": [
 				{
@@ -1218,6 +1246,7 @@
 			"method": "GET",
 			"path": "/autoload/v3/reports/{report_id}",
 			"write": false,
+			"tariff": "Avito tariff that includes autoload (Extended subscription or higher)",
 			"deprecated": "Avito returns less data since 8 September 2026 and turns the method off on 8 March 2027. Use the Autoload Report operations based on uploads (v4).",
 			"fields": [
 				{
@@ -1242,6 +1271,7 @@
 			"method": "GET",
 			"path": "/autoload/v4/uploads",
 			"write": false,
+			"tariff": "Avito tariff that includes autoload (Extended subscription or higher)",
 			"groups": [
 				{
 					"name": "additionalFields",
@@ -1293,6 +1323,7 @@
 			"method": "GET",
 			"path": "/autoload/v2/reports/{report_id}/items",
 			"write": false,
+			"tariff": "Avito tariff that includes autoload (Extended subscription or higher)",
 			"deprecated": "Avito returns less data since 8 September 2026 and turns the method off on 8 March 2027. Use the Autoload Report operations based on uploads (v4).",
 			"groups": [
 				{
@@ -1353,6 +1384,7 @@
 			"method": "GET",
 			"path": "/autoload/v2/reports",
 			"write": false,
+			"tariff": "Avito tariff that includes autoload (Extended subscription or higher)",
 			"deprecated": "Avito returns less data since 8 September 2026 and turns the method off on 8 March 2027. Use the Autoload Report operations based on uploads (v4).",
 			"groups": [
 				{
@@ -1404,6 +1436,7 @@
 			"method": "GET",
 			"path": "/autoload/v2/reports/{report_id}/items/fees",
 			"write": false,
+			"tariff": "Avito tariff that includes autoload (Extended subscription or higher)",
 			"deprecated": "Avito returns less data since 8 September 2026 and turns the method off on 8 March 2027. Use the Autoload Report operations based on uploads (v4).",
 			"groups": [
 				{
@@ -1464,6 +1497,7 @@
 			"method": "GET",
 			"path": "/autoload/v4/uploads/current/items",
 			"write": false,
+			"tariff": "Avito tariff that includes autoload (Extended subscription or higher)",
 			"groups": [
 				{
 					"name": "additionalFields",
@@ -1513,6 +1547,7 @@
 			"method": "GET",
 			"path": "/autoload/v4/uploads/last_successful/items",
 			"write": false,
+			"tariff": "Avito tariff that includes autoload (Extended subscription or higher)",
 			"groups": [
 				{
 					"name": "additionalFields",
@@ -1562,6 +1597,7 @@
 			"method": "POST",
 			"path": "/autoload/v1/profile",
 			"write": true,
+			"tariff": "Avito tariff that includes autoload (Extended subscription or higher)",
 			"deprecated": "use Create or Update Profile (v2): it takes feeds_data instead of upload_url.",
 			"groups": [
 				{
@@ -1664,6 +1700,7 @@
 			"method": "POST",
 			"path": "/autoload/v2/profile",
 			"write": true,
+			"tariff": "Avito tariff that includes autoload (Extended subscription or higher)",
 			"groups": [
 				{
 					"name": "additionalFields",
@@ -1786,6 +1823,7 @@
 			"method": "GET",
 			"path": "/autoload/v2/items/avito_ids",
 			"write": false,
+			"tariff": "Avito tariff that includes autoload (Extended subscription or higher)",
 			"fields": [
 				{
 					"name": "query",
@@ -1843,6 +1881,7 @@
 			"method": "GET",
 			"path": "/autoload/v2/items/ad_ids",
 			"write": false,
+			"tariff": "Avito tariff that includes autoload (Extended subscription or higher)",
 			"fields": [
 				{
 					"name": "query",
@@ -1866,6 +1905,7 @@
 			"method": "GET",
 			"path": "/autoload/v1/profile",
 			"write": false,
+			"tariff": "Avito tariff that includes autoload (Extended subscription or higher)",
 			"deprecated": "use Get Profile (v2): it returns feeds_data instead of upload_url.",
 			"fields": []
 		},
@@ -1878,6 +1918,7 @@
 			"method": "GET",
 			"path": "/autoload/v2/profile",
 			"write": false,
+			"tariff": "Avito tariff that includes autoload (Extended subscription or higher)",
 			"fields": []
 		},
 		{
@@ -1889,6 +1930,7 @@
 			"method": "POST",
 			"path": "/autoload/v1/upload",
 			"write": true,
+			"tariff": "Avito tariff that includes autoload (Extended subscription or higher)",
 			"fields": []
 		},
 		{
@@ -2705,12 +2747,6 @@
 			"write": false,
 			"access": "orders with Avito Delivery or pickup enabled for the account",
 			"rateLimit": 2000,
-			"groups": [
-				{
-					"name": "additionalFields",
-					"displayName": "Additional Fields"
-				}
-			],
 			"fields": [
 				{
 					"name": "confirmCode",
@@ -2718,7 +2754,7 @@
 					"type": "string",
 					"in": "body",
 					"key": "confirmCode",
-					"group": "additionalFields",
+					"required": true,
 					"default": "",
 					"description": "Code shown by the user."
 				},
@@ -2728,7 +2764,7 @@
 					"type": "string",
 					"in": "body",
 					"key": "parcelID",
-					"group": "additionalFields",
+					"required": true,
 					"default": "",
 					"description": "Avito parcel ID."
 				}
@@ -3688,7 +3724,7 @@
 					"type": "string",
 					"in": "body",
 					"key": "orderId",
-					"group": "additionalFields",
+					"required": true,
 					"default": "",
 					"description": "ID of the promotion service connection request."
 				}
@@ -4048,33 +4084,6 @@
 		},
 		{
 			"resource": "trxPromotion",
-			"value": "getCommissions",
-			"name": "Get Commissions",
-			"action": "Check availability of the promotion and the commission",
-			"description": "The method lets you find out whether commission-based promotion is available for items and see what the commissions will be. The response contains detailed information for each item.",
-			"method": "GET",
-			"path": "/trx-promo/1/commissions",
-			"write": false,
-			"scopes": [
-				"trx:commission"
-			],
-			"access": "commission promotion (TrxPromo) available for the listing",
-			"rateLimit": 100,
-			"fields": [
-				{
-					"name": "itemIDs",
-					"displayName": "Item I Ds",
-					"type": "numberList",
-					"in": "body",
-					"key": "itemIDs",
-					"required": true,
-					"default": ""
-				}
-			],
-			"list": "success.result"
-		},
-		{
-			"resource": "trxPromotion",
 			"value": "startPromotion",
 			"name": "Start Promotion",
 			"action": "Start promotion",
@@ -4112,20 +4121,22 @@
 						{
 							"name": "dateFrom",
 							"displayName": "Date From",
-							"type": "string",
+							"type": "dateTime",
 							"in": "body",
 							"key": "dateFrom",
 							"default": "",
+							"dateFormat": "date",
 							"description": "Promotion start date.",
 							"itemRequired": true
 						},
 						{
 							"name": "dateTo",
 							"displayName": "Date To",
-							"type": "string",
+							"type": "dateTime",
 							"in": "body",
 							"key": "dateTo",
 							"default": "",
+							"dateFormat": "date",
 							"description": "Promotion end date."
 						},
 						{
@@ -4187,12 +4198,24 @@
 				{
 					"name": "campaignType",
 					"displayName": "Campaign Type",
-					"type": "string",
+					"type": "options",
 					"in": "body",
 					"key": "campaignType",
 					"required": true,
-					"default": "",
-					"description": "Campaign type. Possible types: AS - Autostrategy. The strategy is calculated for a certain number of cars that are for sale. AP - Autopilot."
+					"default": "AP",
+					"description": "Campaign type. Possible types: AS - Autostrategy. The strategy is calculated for a certain number of cars that are for sale. AP - Autopilot.",
+					"options": [
+						{
+							"name": "Autopilot (AP)",
+							"value": "AP",
+							"description": "Promotes every car on sale"
+						},
+						{
+							"name": "Autostrategy (AS)",
+							"value": "AS",
+							"description": "Promotes a set number of cars on sale"
+						}
+					]
 				},
 				{
 					"name": "finishTime",
@@ -4290,7 +4313,7 @@
 					"description": "Budget calculation ID from the response of the /autostrategy/v1/budget endpoint."
 				},
 				{
-					"name": "campaignType",
+					"name": "campaignTypeString",
 					"displayName": "Campaign Type",
 					"type": "string",
 					"in": "body",
@@ -5083,14 +5106,15 @@
 					"default": "n8n"
 				},
 				{
-					"name": "dateTimeFromString",
+					"name": "dateTimeFrom",
 					"displayName": "Date Time From",
-					"type": "string",
+					"type": "dateTime",
 					"in": "body",
 					"key": "dateTimeFrom",
 					"required": true,
 					"default": "",
-					"description": "Time from which the search starts."
+					"description": "Time from which the search starts.",
+					"dateFormat": "dateTime"
 				}
 			],
 			"page": {
@@ -8531,7 +8555,6 @@
 			"method": "GET",
 			"path": "/job/v1/geography",
 			"write": false,
-			"tariff": "Maximum subscription in Avito Jobs",
 			"fields": []
 		},
 		{
@@ -12600,7 +12623,8 @@
 				"key": "page",
 				"sizeKey": "per_page",
 				"firstPage": 1,
-				"pageCount": "meta.pages"
+				"pageCount": "meta.pages",
+				"min": 10
 			},
 			"list": "vacancies"
 		},
@@ -15076,6 +15100,7 @@
 			"method": "GET",
 			"path": "/realty/v1/marketPriceCorrespondence/{itemId}/{price}",
 			"write": false,
+			"tariff": "real estate tariff with market price analytics",
 			"access": "real estate listings on the account",
 			"rateLimit": 60,
 			"fields": [

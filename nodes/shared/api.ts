@@ -163,20 +163,23 @@ function rateLimitError(
 function httpOptions(request: AvitoRequest): IHttpRequestOptions {
 	const method = request.method ?? 'GET';
 	const isForm = typeof FormData !== 'undefined' && request.body instanceof FormData;
-	const hasBody = request.body !== undefined && method !== 'GET';
+	// A body only when the method has one; a few Avito GET methods take a JSON body too.
+	const hasBody = request.body !== undefined;
 	return {
 		method,
 		url: `${BASE_URL}${request.path}${queryString(request.query ?? {})}`,
 		headers: {
 			Accept: request.binary ? '*/*' : 'application/json',
-			...(hasBody && !isForm ? { 'Content-Type': 'application/json' } : {}),
+			// Some Avito gateways refuse a request without it, even a GET without a body.
+			...(isForm ? {} : { 'Content-Type': 'application/json' }),
 			...(request.headers ?? {}),
 		},
 		json: !request.binary && !isForm,
 		returnFullResponse: true,
 		ignoreHttpStatusErrors: true,
 		timeout: REQUEST_TIMEOUT_MS,
-		...(hasBody ? { body: request.body } : {}),
+		// JSON goes as text: n8n drops an empty object body, and Avito answers "EOF" without one.
+		...(hasBody ? { body: isForm ? request.body : JSON.stringify(request.body) } : {}),
 		...(request.binary ? { encoding: 'arraybuffer' as const } : {}),
 	};
 }
@@ -313,12 +316,34 @@ export async function avitoRequest<T = unknown>(
 			throw apiError(ctx, request, status, response.body);
 		}
 		if (status >= 400) throw apiError(ctx, request, status, response.body);
+		const embedded = request.binary ? undefined : embeddedError(parseBody(response.body));
+		if (embedded) throw apiError(ctx, request, embedded, response.body);
 		return {
 			statusCode: status,
 			headers: response.headers ?? {},
 			body: (request.binary ? response.body : parseBody(response.body)) as T,
 		};
 	}
+}
+
+/**
+ * Avito answers some refusals with HTTP 200 and `{ error: { code, message } }` (or the same inside
+ * `result` with `success: false`). Such an answer is an error: the status to report, or undefined.
+ * Code 0 means no error; per-item results inside lists stay data.
+ */
+export function embeddedError(body: unknown): number | undefined {
+	if (!isObj(body)) return undefined;
+	const holder = isObj(body.result) && body.result.success === false ? body.result : body;
+	const error = holder.error;
+	if (!isObj(error)) return undefined;
+	const message = typeof error.message === 'string' ? error.message.trim() : '';
+	const code = Number(error.code);
+	if (!message || code === 0) return undefined;
+	// Only an answer that carries nothing but the error (and an empty result flag).
+	const others = Object.keys(body).filter((k) => k !== 'error' && k !== 'result');
+	if (others.length) return undefined;
+	if (code >= 400 && code < 600) return code;
+	return /не найден|not found/i.test(message) ? 404 : 400;
 }
 
 /** Shortcut for the body of a successful answer. */

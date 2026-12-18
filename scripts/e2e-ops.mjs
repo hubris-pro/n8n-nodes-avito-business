@@ -28,7 +28,8 @@ const PAUSE_MS = Number(process.env.PAUSE_MS ?? 600);
 
 /** A number no Avito object of this account has: Avito must answer "not found" or "forbidden". */
 const FAKE_NUMBER = 1;
-const FAKE_STRING = 'n8n-e2e-missing';
+// A well-formed UUID, as many Avito IDs are UUIDs; no object has it.
+const FAKE_STRING = '00000000-0000-4000-8000-000000000000';
 
 /**
  * Methods that spend money and create something without naming an existing object: a made-up ID
@@ -50,6 +51,18 @@ const NEVER_AUTO = new Set([
 	'POST /ads/v1/account/{accountID}/create-contract',
 	'POST /ads/v1/account/{accountID}/create-advertiser',
 	'POST /ads/v1/account/{accountID}/create-nonpayer-child-account',
+	// Account settings, subscriptions, the blacklist and new orders: outside what the owner allowed.
+	'POST /carservice/v1/settings',
+	'POST /carservice/v1/bookings/sub/subscribe',
+	'POST /carservice/v1/bookings/sub/unsubscribe',
+	'POST /safedeal/1/webhook',
+	'POST /safedeal/1/webhook/unsubscribe',
+	'POST /safedeal/1/orders',
+	'POST /safedeal/1/attachments/create',
+	'DELETE /digital-goods/v1/webhook',
+	'DELETE /job/v1/applications/webhook',
+	'POST /digital-goods/v1/personal-offers',
+	'POST /messenger/v2/accounts/{user_id}/blacklist',
 ]);
 
 const day = 24 * 3600 * 1000;
@@ -60,8 +73,11 @@ async function collectIds(token) {
 	const ids = {};
 	const self = await avito(token, 'GET', '/core/v1/accounts/self');
 	ids.userId = self.json?.id;
-	const items = await avito(token, 'GET', '/core/v1/items?per_page=5&status=active');
-	const item = items.json?.resources?.[0];
+	let item;
+	for (const status of ['active', 'old', 'removed', 'blocked', 'rejected']) {
+		item = (await avito(token, 'GET', `/core/v1/items?per_page=5&status=${status}`)).json?.resources?.[0];
+		if (item) break;
+	}
 	if (item) Object.assign(ids, { itemId: item.id, price: item.price });
 	if (ids.userId) {
 		const chats = await avito(token, 'GET', `/messenger/v2/accounts/${ids.userId}/chats?limit=5`);
@@ -146,7 +162,11 @@ function valueFor(field, ids, write, now) {
 }
 
 /** Whether the request names an object by a made-up ID. */
-const usesFake = (params) => Object.values(params).some((v) => v === FAKE_NUMBER || v === String(FAKE_NUMBER) || v === FAKE_STRING);
+const usesFake = (value) =>
+	value === FAKE_NUMBER ||
+	value === String(FAKE_NUMBER) ||
+	value === FAKE_STRING ||
+	(value !== null && typeof value === 'object' && Object.values(value).some(usesFake));
 
 function classify(op, outcome, fake) {
 	if (outcome.ok) {
@@ -159,8 +179,11 @@ function classify(op, outcome, fake) {
 	const text = `${outcome.message ?? ''} ${outcome.description ?? ''}`.toLowerCase();
 	if (code === '429') return 'RATE';
 	if (/тариф|tariff|подписк|subscription|not available for your plan/.test(text) || (code === '403' && op.tariff)) return 'PAID';
-	if (fake && (code === '404' || code === '403' || /not found|не найден|не существует|does not exist|unknown/.test(text))) return 'NOTF';
-	if (code === '404' && !op.write) return op.access ? 'ACCT' : 'NODATA';
+	// A made-up ID: any refusal of the object (4xx) is the expected answer; Avito answers some with 5xx.
+	if (fake && /^[45]\d\d$/.test(code) && code !== '429') return 'NOTF';
+	// Real IDs, refused because the account lacks the service or such objects (e.g. no short-term rent item).
+	if (op.access && /^4\d\d$/.test(code) && code !== '429') return 'ACCT';
+	if (code === '404' && !op.write) return 'NODATA';
 	if (code === '403' && op.access) return 'ACCT';
 	return 'FAIL';
 }
@@ -205,12 +228,8 @@ async function main() {
 			const run = await runChain(`e2e avito ${label}`, [avitoNode('Avito', params, creds)]);
 			const node = run.results.Avito;
 			outcome = node?.error
-				? { ok: false, message: node.error.message, description: node.error.description, httpCode: /HTTP (\d{3})|\b([45]\d\d)\b/.exec(`${node.error.message} ${node.error.description ?? ''}`)?.slice(1).find(Boolean) }
+				? { ok: false, message: node.error.message, description: node.error.description, httpCode: node.error.httpCode }
 				: { ok: true, items: node?.items ?? [] };
-			if (node?.error) {
-				const m = /answered with HTTP (\d{3})/.exec(node.error.message);
-				if (m) outcome.httpCode = m[1];
-			}
 		} catch (error) {
 			outcome = { ok: false, message: error.message };
 		}

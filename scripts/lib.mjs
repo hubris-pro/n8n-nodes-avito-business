@@ -153,7 +153,7 @@ export async function runWorkflow(name, nodes, connections, { keep = false } = {
 		const first = runs[0];
 		results[nodeName] = {
 			status: first?.executionStatus,
-			error: first?.error ? { message: first.error.message, description: first.error.description } : undefined,
+			error: first?.error ? { message: first.error.message, description: first.error.description, httpCode: first.error.httpCode } : undefined,
 			items: (first?.data?.main?.[0] ?? []).map((item) => ({ json: item.json, binary: item.binary })),
 		};
 	}

@@ -3,7 +3,7 @@
 [Русская версия](README.ru.md)
 
 n8n community node for the [Avito Business API](https://www.avito.ru/developers/api-catalog). It covers the API an Avito business account can use: items and their statistics, prices, the account and its wallet, autoload, messenger, reviews and rating, orders, labels and stocks, promotion services, target action prices, autostrategies, CPA and call tracking, tariffs, the account hierarchy, discount mailings, Avito Jobs (vacancies, applications, resumes), short-term rent, real estate analytics, digital goods and Avito Advertising — <!-- generated:count -->
-210 operations in 36 resources
+209 operations in 36 resources
 <!-- /generated:count -->.
 
 A webhook trigger starts workflows on new chat messages, job applications and digital goods orders; a polling trigger watches reviews, orders, autoload uploads, calls, target actions, bookings and wallet operations that Avito does not push.
@@ -64,7 +64,6 @@ Apps that act for other Avito accounts use the authorization code flow and OAuth
 | `stats:read` | Item Statistics |
 | `trx:apply` | Commission Promotion |
 | `trx:cancel` | Commission Promotion |
-| `trx:commission` | Commission Promotion |
 | `user_balance:read` | Account |
 | `user_operations:read` | Account |
 | `user:read` | Account |
@@ -87,7 +86,7 @@ Apps that act for other Avito accounts use the authorization code flow and OAuth
 | Call Tracking | Get Call Recording by ID, Get Call by ID, List Calls by Time |
 | Car Service Booking | Get Booking, Get Webhook Public Key, List Bookings, Subscribe to Bookings (Webhook), Unsubscribe From Bookings (Webhook), Update Booking, Update Settings |
 | Chat | Add User to Blacklist, Get Chat, List Chats, Mark Chat as Read |
-| Commission Promotion | Get Commissions, Start Promotion, Stop Promotion |
+| Commission Promotion | Start Promotion, Stop Promotion |
 | CPA Auction | Get Bids, Save Bids |
 | CPA Target Action | Create Call Complaint, Create Complaint by Action ID, Get Balance, Get Balance (v2), Get Call, Get Call Recording, Get Chat, Get Chats by Time (v1), Get Phone Numbers from Target Chats, List Calls by Time, List Chats by Time |
 | Digital Goods Order | Calculate Special Offer Price, Cancel Order as Seller, Create Personal Offer, Escalate Dispute to Arbitration, Get Order Status History, Get Order by ID, Get Payout Link for Order, List Orders, Send Digital Goods to Buyer, Subscribe to Order Notifications, Unsubscribe from Order Notifications |
@@ -134,6 +133,26 @@ Some methods work only with a paid tariff. They are marked **(Paid Tariff)** in 
 <!-- generated:tariff -->
 | Resource | Operation | What it needs |
 | --- | --- | --- |
+| Autoload | Create or Update Profile (v1) | Avito tariff that includes autoload (Extended subscription or higher) |
+| Autoload | Create or Update Profile (v2) | Avito tariff that includes autoload (Extended subscription or higher) |
+| Autoload | Get Avito Item IDs | Avito tariff that includes autoload (Extended subscription or higher) |
+| Autoload | Get Item IDs from File | Avito tariff that includes autoload (Extended subscription or higher) |
+| Autoload | Get Profile (v1) | Avito tariff that includes autoload (Extended subscription or higher) |
+| Autoload | Get Profile (v2) | Avito tariff that includes autoload (Extended subscription or higher) |
+| Autoload | Upload File by Link | Avito tariff that includes autoload (Extended subscription or higher) |
+| Autoload Report | Get Current Upload | Avito tariff that includes autoload (Extended subscription or higher) |
+| Autoload Report | Get Items by ID in Autoload | Avito tariff that includes autoload (Extended subscription or higher) |
+| Autoload Report | Get Last Completed Report (v2) | Avito tariff that includes autoload (Extended subscription or higher) |
+| Autoload Report | Get Last Completed Report (v3) | Avito tariff that includes autoload (Extended subscription or higher) |
+| Autoload Report | Get Last Successfully Completed Upload | Avito tariff that includes autoload (Extended subscription or higher) |
+| Autoload Report | Get Report (v2) | Avito tariff that includes autoload (Extended subscription or higher) |
+| Autoload Report | Get Report (v3) | Avito tariff that includes autoload (Extended subscription or higher) |
+| Autoload Report | Get Upload History | Avito tariff that includes autoload (Extended subscription or higher) |
+| Autoload Report | List All Items from a Specific Upload | Avito tariff that includes autoload (Extended subscription or higher) |
+| Autoload Report | List Autoload Reports | Avito tariff that includes autoload (Extended subscription or higher) |
+| Autoload Report | List Charges for Items in a Specific Upload | Avito tariff that includes autoload (Extended subscription or higher) |
+| Autoload Report | List Items of Current Upload | Avito tariff that includes autoload (Extended subscription or higher) |
+| Autoload Report | List Items of Last Successfully Completed Upload | Avito tariff that includes autoload (Extended subscription or higher) |
 | Chat | Add User to Blacklist | Avito tariff that includes the Messenger API (Maximum for goods; Extended or Maximum for services) |
 | Chat | Get Chat | Avito tariff that includes the Messenger API (Maximum for goods; Extended or Maximum for services) |
 | Chat | List Chats | Avito tariff that includes the Messenger API (Maximum for goods; Extended or Maximum for services) |
@@ -155,7 +174,6 @@ Some methods work only with a paid tariff. They are marked **(Paid Tariff)** in 
 | Job Resume | Search Resumes | Maximum subscription in Avito Jobs |
 | Job Vacancy | Auto-renew Vacancy (v2) | Maximum subscription in Avito Jobs |
 | Job Vacancy | Edit Vacancy | Maximum subscription in Avito Jobs |
-| Job Vacancy | Get Geography Directory | Maximum subscription in Avito Jobs |
 | Job Vacancy | Get Vacancies Data | Maximum subscription in Avito Jobs |
 | Job Vacancy | Get Vacancy Data | Maximum subscription in Avito Jobs |
 | Job Vacancy | Get Vacancy Publication Status (v2) | Maximum subscription in Avito Jobs |
@@ -174,6 +192,7 @@ Some methods work only with a paid tariff. They are marked **(Paid Tariff)** in 
 | Messenger Webhook | List Subscriptions (webhooks) | Avito tariff that includes the Messenger API (Maximum for goods; Extended or Maximum for services) |
 | Messenger Webhook | Subscribe to Notifications (webhooks) (v3) | Avito tariff that includes the Messenger API (Maximum for goods; Extended or Maximum for services) |
 | Messenger Webhook | Unsubscribe from Notifications (webhooks) | Avito tariff that includes the Messenger API (Maximum for goods; Extended or Maximum for services) |
+| Real Estate Analytics | Check Price Against Market | real estate tariff with market price analytics |
 <!-- /generated:tariff -->
 
 Other sections work only for some kinds of accounts or when a service is enabled; the form says what each needs, and a 403 error repeats it:

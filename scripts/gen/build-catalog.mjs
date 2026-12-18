@@ -223,10 +223,20 @@ function scalarField(deref, spec) {
 	} else if (s.format === 'binary') {
 		field.type = 'binary';
 		field.default = 'data';
-	} else if (s.format === 'date' || /^\^?\\d\{4\}-\\d\{2\}-\\d\{2\}\$?$/.test(s.pattern ?? '') || (s.type === 'string' && /YYYY-MM-DD(?!T|\s*[Hh]|\s*hh)/.test(hints) && !DATE_TIME.test(s.format ?? ''))) {
+	} else if (
+		s.format === 'date' ||
+		/^\^?\\d\{4\}-\\d\{2\}-\\d\{2\}\$?$/.test(s.pattern ?? '') ||
+		// A string whose example is a plain date ("2024-12-01") is a date even without a format.
+		(s.type === 'string' && typeof s.example === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.example)) ||
+		(s.type === 'string' && /YYYY-MM-DD(?!T|\s*[Hh]|\s*hh)/.test(hints) && !DATE_TIME.test(s.format ?? ''))
+	) {
 		field.type = 'dateTime';
 		field.dateFormat = 'date';
-	} else if (DATE_TIME.test(s.format ?? '') || (s.type === 'string' && DATE_TIME.test(hints))) {
+	} else if (
+		DATE_TIME.test(s.format ?? '') ||
+		(s.type === 'string' && DATE_TIME.test(hints)) ||
+		(s.type === 'string' && typeof s.example === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(s.example))
+	) {
 		field.type = 'dateTime';
 		field.dateFormat = 'dateTime';
 	} else {
@@ -500,7 +510,8 @@ function buildOperation(section, method, apiPath, raw, pathItem) {
 	const answer = responseOf(raw, deref);
 	const detected = ov.page === false ? {} : ov.page ? { page: ov.page } : detectPage(deref, params, request.schema, answer.schema);
 	if (detected.warning) warnings.push(`${key}: ${detected.warning}`);
-	const page = detected.page ? { ...detected.page } : undefined;
+	const page = detected.page ? { ...detected.page, ...(ov.pagePatch ?? {}) } : undefined;
+	if (ov.pagePatch && !detected.page) throw new Error(`${key}: pagePatch without paging`);
 	const list = ov.list !== undefined ? ov.list : page ? page.list : undefined;
 	if (page) delete page.list;
 
@@ -554,6 +565,10 @@ function buildOperation(section, method, apiPath, raw, pathItem) {
 		ctx.fields.push(field);
 	}
 
+	// n8n drops the body of every GET request: such a method cannot work from a node.
+	if (method === 'get' && request.type !== 'none')
+		throw new Error(`${key}: a GET with a request body cannot be sent from n8n; exclude it with a reason`);
+
 	let contentType;
 	if (request.type === 'json') {
 		const body = deref(request.schema) ?? {};
@@ -601,6 +616,11 @@ function buildOperation(section, method, apiPath, raw, pathItem) {
 		const target = ctx.fields.find((f) => f.key === fieldKey);
 		if (!target) throw new Error(`${key}: OPERATIONS fields name "${fieldKey}", which the method does not have`);
 		Object.assign(target, change);
+		if (change.required === true) delete target.group;
+		if (change.options) {
+			target.options = [...change.options].sort((a, b) => a.name.localeCompare(b.name));
+			if (change.default === undefined) target.default = target.type === 'multiOptions' ? [] : target.options[0].value;
+		}
 	}
 
 	for (const match of apiPath.matchAll(/\{([^}]+)\}/g)) {

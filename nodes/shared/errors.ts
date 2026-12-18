@@ -94,6 +94,9 @@ export function describeAvitoError(rawBody: unknown): AvitoErrorInfo {
 		...errorLines(body.errors),
 		...(nested ? errorLines(parsed.errors) : []),
 		...errorLines(body.messages),
+		// Validation errors per field: { fieldErrors: { items: "campaign requires items" } }, { fields: {…} }.
+		...errorLines(body.fieldErrors),
+		...errorLines(body.fields),
 	];
 	const message =
 		text(body.message) ??
@@ -149,7 +152,11 @@ export function errorHint(context: HintContext): string | undefined {
 	if (/unauthorized_client|invalid_client|client.*not authorized/.test(m)) {
 		return 'Avito does not accept this Client ID and Client Secret. Copy them again from Avito → Profile → Settings → API integrations.';
 	}
-	if (statusCode === 403 || /forbidden|access denied|permission/.test(m)) {
+	if (/invalid x-projectid/.test(m)) {
+		return 'Avito Advertising methods work only with a key created in the Avito Advertising account (Account → API, by an administrator), not with the key of an Avito profile.';
+	}
+	// Avito answers 401 "authorization required" also when the account lacks the service.
+	if (statusCode === 401 || statusCode === 403 || /forbidden|access denied|permission/.test(m)) {
 		const needs = accessNeeds(context);
 		return [
 			'Avito refused access to this method for the account.',
