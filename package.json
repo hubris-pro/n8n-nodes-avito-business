@@ -1,0 +1,71 @@
+{
+	"name": "n8n-nodes-avito-business",
+	"version": "0.1.0",
+	"publishConfig": {
+		"access": "public"
+	},
+	"description": "n8n node for the Avito Business API: listings and their statistics, account and balance, autoload, messenger, reviews and rating, orders and stocks, promotion, calls and target actions, tariffs, account hierarchy, jobs, short-term rent and digital goods, plus a webhook trigger and a polling trigger",
+	"license": "MIT",
+	"homepage": "https://github.com/hubris-pro/n8n-nodes-avito-business#readme",
+	"keywords": [
+		"n8n-community-node-package",
+		"n8n",
+		"avito",
+		"avito-api",
+		"marketplace",
+		"classifieds",
+		"messenger"
+	],
+	"author": {
+		"name": "Wildbots",
+		"email": "hello@wildbots.ru",
+		"url": "https://wildbots.ru"
+	},
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/hubris-pro/n8n-nodes-avito-business.git"
+	},
+	"engines": {
+		"node": ">=22"
+	},
+	"scripts": {
+		"build": "n8n-node build",
+		"build:watch": "tsc --watch",
+		"dev": "n8n-node dev",
+		"lint": "n8n-node lint",
+		"lint:fix": "n8n-node lint --fix",
+		"test": "vitest run",
+		"typecheck": "tsc --noEmit",
+		"gen": "node scripts/gen/build-catalog.mjs",
+		"release": "n8n-node release",
+		"prepublishOnly": "n8n-node prerelease"
+	},
+	"files": [
+		"dist"
+	],
+	"n8n": {
+		"n8nNodesApiVersion": 1,
+		"strict": true,
+		"credentials": [
+			"dist/credentials/AvitoApi.credentials.js"
+		],
+		"nodes": [
+			"dist/nodes/Avito/Avito.node.js",
+			"dist/nodes/AvitoTrigger/AvitoTrigger.node.js",
+			"dist/nodes/AvitoPollTrigger/AvitoPollTrigger.node.js"
+		]
+	},
+	"devDependencies": {
+		"@n8n/node-cli": "*",
+		"eslint": "9.39.4",
+		"flatted": "^3.4.4",
+		"n8n-workflow": "*",
+		"prettier": "3.8.3",
+		"release-it": "20.2.0",
+		"typescript": "5.9.3",
+		"vitest": "^3.2.0"
+	},
+	"peerDependencies": {
+		"n8n-workflow": "*"
+	}
+}

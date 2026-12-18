@@ -1,0 +1,14 @@
+{
+	"node": "n8n-nodes-avito-business.avito",
+	"nodeVersion": "1.0",
+	"codexVersion": "1.0",
+	"categories": ["Sales", "Communication"],
+	"resources": {
+		"credentialDocumentation": [
+			{ "url": "https://github.com/hubris-pro/n8n-nodes-avito-business#credentials" }
+		],
+		"primaryDocumentation": [
+			{ "url": "https://github.com/hubris-pro/n8n-nodes-avito-business#readme" }
+		]
+	}
+}

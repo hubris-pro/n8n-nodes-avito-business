@@ -1,0 +1,11 @@
+dist
+node_modules
+.tsbuildinfo
+*.tsbuildinfo
+scripts/out
+.specs
+.env
+.env.*
+!.env.example
+*.local.*
+scripts/gen/out
