@@ -502,7 +502,11 @@ function buildOperation(section, method, apiPath, raw, pathItem) {
 	const { deref, spec } = section;
 	const summaryRu = plainText(raw.summary).replace(/\s*\((deprecated|устарел[а-я]*)\)\s*/gi, ' ').trim();
 	const summaryEn = ov.action ?? tr(summaryRu, 'op');
-	const deprecated = raw.deprecated === true || /\bdeprecated\b|устарел/i.test(plainText(raw.summary));
+	// Avito marks deprecation with the flag, in the summary, or only in the text of the description.
+	const deprecated =
+		raw.deprecated === true ||
+		/\bdeprecated\b|устарел/i.test(plainText(raw.summary)) ||
+		/метод (объявлен )?устарев|устаревший метод|метод устарел/i.test(plainText(raw.description));
 	if (deprecated && !ov.deprecated) throw new Error(`${key} is deprecated: say why and what replaces it in OPERATIONS`);
 
 	const params = mergeParams(deref, pathItem, raw);

@@ -263,6 +263,8 @@ Avito marks these methods as deprecated; they are marked **(Deprecated)** and sa
 | CPA Target Action | Get Call | use Call Tracking → Get Call. |
 | CPA Target Action | Get Call Recording | use Call Tracking → Get Call Record. |
 | CPA Target Action | Get Chats by Time (v1) | use Get Chats by Time (v2). |
+| Paid Service (VAS) | Apply Service | Avito no longer supports it; use Apply Services (v2). |
+| Paid Service (VAS) | Apply Service Package | Avito no longer supports it; use Apply Services (v2). |
 | Promotion | List Promotion Services (v1) | use List Promotion Services (v2). |
 <!-- /generated:deprecated -->
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+
+- Paid Service (VAS) → Apply Service and Apply Service Package are marked deprecated: Avito says in their descriptions that it no longer supports them; use Apply Services (v2).
+- The catalog generator also reads deprecation from the text of a method description.
+
 ## 0.1.0
 
 - First release: the **Avito** node for the Avito Business API (209 operations in 36 resources), built from the official Avito API catalog of December 2026, with English texts for every operation and field.

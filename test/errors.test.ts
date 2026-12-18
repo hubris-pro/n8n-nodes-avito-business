@@ -184,3 +184,35 @@ describe('errorHint', () => {
 		expect(errorHint({ statusCode: 500 })).toBeUndefined();
 	});
 });
+
+describe('describeAvitoError field errors', () => {
+	it('lists the per-field errors of { error: { fieldErrors } }', () => {
+		const info = describeAvitoError({
+			error: { fieldErrors: { items: 'campaign requires items', startTime: "can't parse time" }, message: 'bad request' },
+		});
+
+		expect(info.message).toBe('bad request');
+		expect(info.details).toEqual(['items: campaign requires items', "startTime: can't parse time"]);
+	});
+
+	it('lists the per-field errors of { error: { fields } }', () => {
+		const info = describeAvitoError({ error: { code: 422, fields: { category: 'invalid item category' }, message: 'Validation error' } });
+
+		expect(info.details).toContain('category: invalid item category');
+	});
+});
+
+describe('errorHint special answers', () => {
+	it('explains that Avito Advertising needs a key of the advertising account', () => {
+		const hint = errorHint({ statusCode: 400, message: 'Invalid x-projectid' });
+
+		expect(hint).toMatch(/key created in the Avito Advertising account/);
+	});
+
+	it('treats a 401 without a token problem as missing access and names what the method needs', () => {
+		const hint = errorHint({ statusCode: 401, message: 'authorization required', tariff: 'Autoload tariff' });
+
+		expect(hint).toMatch(/refused access/);
+		expect(hint).toMatch(/Autoload tariff/);
+	});
+});

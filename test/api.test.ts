@@ -9,6 +9,7 @@ import {
 	RATE_LIMIT_BACKOFF_S,
 	retryAfterSeconds,
 	selfAccountId,
+	embeddedError,
 } from '../nodes/shared/api';
 import { TokenError } from '../nodes/shared/token';
 import { EXPIRED, fakeContext, type FakeOptions, type FakeResponse } from './helpers';
@@ -487,5 +488,36 @@ describe('retryAfterSeconds', () => {
 		expect(retryAfterSeconds({})).toBeUndefined();
 		expect(retryAfterSeconds(undefined)).toBeUndefined();
 		expect(retryAfterSeconds({ 'retry-after': 'soon' })).toBeUndefined();
+	});
+});
+
+describe('embeddedError', () => {
+	it('finds an error Avito sends with HTTP 200 and nothing else', () => {
+		expect(embeddedError({ error: { code: 1004, message: 'действие не найдено' } })).toBe(404);
+	});
+
+	it('finds an error inside a result with success false', () => {
+		expect(embeddedError({ result: { success: false, error: { code: 1004, message: 'звонок не найден' } } })).toBe(404);
+	});
+
+	it('uses an HTTP-like code as it is', () => {
+		expect(embeddedError({ error: { code: 403, message: 'forbidden' } })).toBe(403);
+	});
+
+	it('ignores code 0, which means no error', () => {
+		expect(embeddedError({ calls: [], error: { code: 0, message: '' } })).toBeUndefined();
+	});
+
+	it('ignores an error next to data', () => {
+		expect(embeddedError({ calls: [{ id: 1 }], error: { code: 1000, message: 'partial' } })).toBeUndefined();
+	});
+
+	it('makes avitoRequest fail with Avito’s text', async () => {
+		const { ctx } = scripted([ok({ error: { code: 1004, message: 'действие не найдено' } })]);
+
+		const error = await fail(avitoRequest(ctx, { method: 'POST', path: '/cpa/v1/x', body: {} }));
+
+		expect(error.message).toMatch(/действие не найдено/);
+		expect(error.httpCode).toBe('404');
 	});
 });

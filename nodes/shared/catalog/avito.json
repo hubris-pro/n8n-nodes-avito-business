@@ -733,6 +733,7 @@
 				"items:apply_vas"
 			],
 			"charges": true,
+			"deprecated": "Avito no longer supports it; use Apply Services (v2).",
 			"fields": [
 				{
 					"name": "userId",
@@ -794,6 +795,7 @@
 				"items:apply_vas"
 			],
 			"charges": true,
+			"deprecated": "Avito no longer supports it; use Apply Services (v2).",
 			"fields": [
 				{
 					"name": "userId",
