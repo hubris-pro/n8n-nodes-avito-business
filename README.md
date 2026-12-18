@@ -33,7 +33,7 @@ The node and the triggers use one credential, **Avito API**, with the Client ID 
 2. Open **Integrations and API** ([avito.ru/professionals/api](https://www.avito.ru/professionals/api), «Интеграции и API») and copy the **Client ID** and the **Client Secret**.
 3. In n8n create an **Avito API** credential, paste both and click **Test**: the test gets an access token and reads the account (`GET /core/v1/accounts/self`).
 
-Avito shows the keys only to an account with a tariff. Any plan will do, also the pay-per-view plan without a subscription. Avito documents the Messenger API for the Maximum subscription (Extended or Maximum for services); in our checks in December 2026 chats, image uploads and messenger webhooks also worked on a plan without a subscription.
+Avito shows the keys only to an account with a tariff. Any plan will do, also the pay-per-view plan without a subscription. The messenger needs the Messenger API subscription (Maximum for goods and jobs; Extended or Maximum for services): without it Avito still lists chats and takes webhook subscriptions, but answers 402 for the messages of most chats.
 
 The node gets access tokens with the client credentials flow and keeps them with the credential. An Avito token lives 24 hours; when Avito refuses an expired token (it answers 403, not 401), the node gets a new one and sends the request again. Old n8n versions that renew stored tokens only on 401 are covered too: the node then keeps a fresh token in memory.
 
@@ -159,6 +159,10 @@ Some methods work only with a paid tariff. They are marked **(Paid Tariff)** in 
 | Autoload Report | List Charges for Items in a Specific Upload | Avito tariff that includes autoload (Extended subscription or higher) |
 | Autoload Report | List Items of Current Upload | Avito tariff that includes autoload (Extended subscription or higher) |
 | Autoload Report | List Items of Last Successfully Completed Upload | Avito tariff that includes autoload (Extended subscription or higher) |
+| Chat | Add User to Blacklist | Messenger API subscription (Maximum for goods and jobs; Extended or Maximum for services) |
+| Chat | Get Chat | Messenger API subscription (Maximum for goods and jobs; Extended or Maximum for services) |
+| Chat | List Chats | Messenger API subscription (Maximum for goods and jobs; Extended or Maximum for services) |
+| Chat | Mark Chat as Read | Messenger API subscription (Maximum for goods and jobs; Extended or Maximum for services) |
 | Job Application | Change Application Status | Maximum subscription in Avito Jobs |
 | Job Application | Change Application Statuses in Batch | Maximum subscription in Avito Jobs |
 | Job Application | Get Applications | Maximum subscription in Avito Jobs |
@@ -185,6 +189,15 @@ Some methods work only with a paid tariff. They are marked **(Paid Tariff)** in 
 | Job Vacancy | Search Vacancies | Maximum subscription in Avito Jobs |
 | Job Vacancy | Stop Vacancy Publication | Maximum subscription in Avito Jobs |
 | Job Vacancy | Update Vacancy (v2) | Maximum subscription in Avito Jobs |
+| Message | Delete Message | Messenger API subscription (Maximum for goods and jobs; Extended or Maximum for services) |
+| Message | Get Voice Messages | Messenger API subscription (Maximum for goods and jobs; Extended or Maximum for services) |
+| Message | List Messages (v3) | Messenger API subscription (Maximum for goods and jobs; Extended or Maximum for services) |
+| Message | Send Message | Messenger API subscription (Maximum for goods and jobs; Extended or Maximum for services) |
+| Message | Send Message with Image | Messenger API subscription (Maximum for goods and jobs; Extended or Maximum for services) |
+| Message | Upload Images | Messenger API subscription (Maximum for goods and jobs; Extended or Maximum for services) |
+| Messenger Webhook | List Subscriptions (webhooks) | Messenger API subscription (Maximum for goods and jobs; Extended or Maximum for services) |
+| Messenger Webhook | Subscribe to Notifications (webhooks) (v3) | Messenger API subscription (Maximum for goods and jobs; Extended or Maximum for services) |
+| Messenger Webhook | Unsubscribe from Notifications (webhooks) | Messenger API subscription (Maximum for goods and jobs; Extended or Maximum for services) |
 | Real Estate Analytics | Check Price Against Market | real estate tariff with market price analytics |
 <!-- /generated:tariff -->
 

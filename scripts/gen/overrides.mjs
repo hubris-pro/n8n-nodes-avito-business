@@ -11,9 +11,12 @@ export const SECTIONS = {
 	item: { include: true },
 	user: { include: true },
 	autoload: { include: true, tariff: 'Avito tariff that includes autoload (Extended subscription or higher)' },
-	// Avito documents the Messenger API for the Maximum subscription, but in live checks (December 2026)
-	// chats, uploads and webhooks worked on a plan without a subscription: no tariff mark.
-	messenger: { include: true },
+	// Without the subscription Avito still lists chats, takes image uploads and webhook subscriptions,
+	// but answers 402 for the messages of most chats (live checks, December 2026).
+	messenger: {
+		include: true,
+		tariff: 'Messenger API subscription (Maximum for goods and jobs; Extended or Maximum for services)',
+	},
 	ratings: { include: true },
 	'order-management': {
 		include: true,

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.3
+
+- The messenger operations are marked **(Paid Tariff)** again: without the Messenger API subscription Avito lists chats and takes webhook subscriptions, but answers 402 for the messages of most chats.
+- A 402 error names the tariff or subscription the method needs.
+
 ## 0.1.2
 
 - Triggers repeat a read after a server error (after 1 and 3 s), as the node does: Avito's gateways answer 502/504 now and then. They still never wait on 429.

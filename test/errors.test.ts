@@ -216,3 +216,11 @@ describe('errorHint special answers', () => {
 		expect(hint).toMatch(/Autoload tariff/);
 	});
 });
+
+describe('errorHint 402', () => {
+	it('names the subscription the method needs', () => {
+		const hint = errorHint({ statusCode: 402, message: 'Перейдите на подписку с API мессенджера', tariff: 'Messenger API subscription' });
+
+		expect(hint).toMatch(/Messenger API subscription/);
+	});
+});

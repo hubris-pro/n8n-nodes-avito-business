@@ -97,12 +97,13 @@ export const EVENTS: Record<string, EventSpec> = {
 	},
 	newChatMessage: {
 		name: 'New Chat Message',
-		description: 'A chat got a new incoming message (one item per chat)',
+		description: 'A chat got a new incoming message (one item per chat; needs the Messenger API subscription)',
 		needsAccount: true,
 		request: (c) => ({
 			method: 'GET',
 			path: `/messenger/v2/accounts/${c.accountId}/chats`,
 			query: { unread_only: true },
+			tariff: 'Messenger API subscription (Maximum for goods and jobs; Extended or Maximum for services)',
 		}),
 		list: 'chats',
 		page: { kind: 'offset', in: 'query', key: 'offset', sizeKey: 'limit', size: 100, newestFirst: true },

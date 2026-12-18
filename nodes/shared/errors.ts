@@ -166,8 +166,10 @@ export function errorHint(context: HintContext): string | undefined {
 			.filter(Boolean)
 			.join(' ');
 	}
-	if (statusCode === 402)
-		return 'Avito needs payment for this: top up the Avito wallet or connect the tariff the method needs.';
+	if (statusCode === 402) {
+		const needs = accessNeeds(context);
+		return needs || 'Avito needs a paid tariff or subscription for this, or money in the Avito wallet.';
+	}
 	if (statusCode === 404)
 		return 'Not found. Check the IDs in the request. Avito also answers 404 when the method does not apply to this kind of account.';
 	if (statusCode === 400 || statusCode === 422)

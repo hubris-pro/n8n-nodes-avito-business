@@ -44,7 +44,7 @@ export const SOURCES = [
 	{
 		name: 'Messenger',
 		value: 'messenger',
-		description: 'New messages in Avito chats',
+		description: 'New messages in Avito chats (needs the Messenger API subscription)',
 	},
 	{
 		name: 'Safe Deal Orders',
@@ -317,7 +317,7 @@ export class AvitoTrigger implements INodeType {
 			},
 			{
 				displayName:
-					'Messages the account itself sends (also by this node) arrive too: "Only Incoming Messages" filters them out.',
+					'Avito gives the Messenger API with the Messenger API subscription (Maximum for goods and jobs; Extended or Maximum for services). Messages the account itself sends (also by this node) arrive too: "Only Incoming Messages" filters them out.',
 				name: 'messengerNotice',
 				type: 'notice',
 				default: '',
