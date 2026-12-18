@@ -19,8 +19,6 @@ export type Source =
 	| 'carServiceBookings'
 	| 'safeDeal';
 
-const MESSENGER_TARIFF =
-	'Avito tariff that includes the Messenger API (Maximum for goods; Extended or Maximum for services)';
 const JOBS_TARIFF = 'Maximum subscription in Avito Jobs';
 const DIGITAL_ACCESS = 'digital goods selling enabled for the account';
 const CARSERVICE_ACCESS = 'online booking for car services enabled for the account';
@@ -46,7 +44,7 @@ export const SOURCES = [
 	{
 		name: 'Messenger',
 		value: 'messenger',
-		description: 'New messages in Avito chats (needs a tariff with the Messenger API)',
+		description: 'New messages in Avito chats',
 	},
 	{
 		name: 'Safe Deal Orders',
@@ -86,7 +84,6 @@ export async function messengerUrls(ctx: IHookFunctions): Promise<string[]> {
 		method: 'POST',
 		path: '/messenger/v1/subscriptions',
 		body: {},
-		tariff: MESSENGER_TARIFF,
 	});
 	return ((answer.subscriptions as IDataObject[] | undefined) ?? []).map((s) => String(s.url ?? ''));
 }
@@ -125,8 +122,7 @@ export async function subscribe(
 				path: '/messenger/v3/webhook',
 				body: { url },
 				write: true,
-				tariff: MESSENGER_TARIFF,
-			});
+					});
 			return undefined;
 		case 'jobApplications':
 			await avitoBody(ctx, {
@@ -321,7 +317,7 @@ export class AvitoTrigger implements INodeType {
 			},
 			{
 				displayName:
-					'Avito sends messenger notifications only to accounts with a tariff that includes the Messenger API. Messages the account itself sends (also by this node) arrive too: "Only Incoming Messages" filters them out.',
+					'Messages the account itself sends (also by this node) arrive too: "Only Incoming Messages" filters them out.',
 				name: 'messengerNotice',
 				type: 'notice',
 				default: '',

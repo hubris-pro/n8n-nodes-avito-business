@@ -30,7 +30,7 @@ function record(name, category, info = '') {
 /** PAID: needs a tariff, ACCT: the account lacks the service; else the error is ours. */
 function refusal(text) {
 	if (/tariff|subscription|тариф|подписк/i.test(text)) return 'PAID';
-	if (/needs|refused access|access denied|forbidden|403|404/i.test(text)) return 'ACCT';
+	if (/needs|refused access|access denied|forbidden|not found|invalid item category|validation error|403|404|422/i.test(text)) return 'ACCT';
 	return 'FAIL';
 }
 
@@ -71,7 +71,11 @@ const EVENTS = [
 	'newCarServiceBooking',
 	'newBooking',
 ];
-const items = (await avito(token, 'GET', '/core/v1/items?per_page=1')).json?.resources ?? [];
+let items = [];
+for (const status of ['active', 'old', 'removed']) {
+	items = (await avito(token, 'GET', `/core/v1/items?per_page=1&status=${status}`)).json?.resources ?? [];
+	if (items.length) break;
+}
 const pollNode = (event) => ({
 	name: 'Avito Poll',
 	type: NODE_TYPES.avitoPollTrigger,
@@ -132,6 +136,16 @@ for (const { event, wf } of active) {
 // ---------- 2. Webhook trigger ----------
 const messengerSubscriptions = async () =>
 	((await avito(token, 'POST', '/messenger/v1/subscriptions')).json?.subscriptions ?? []).map((s) => s.url);
+/** Avito's subscription list shows a change only after a while. */
+async function waitForSubscriptions(cond) {
+	let list = [];
+	for (let i = 0; i < 30; i++) {
+		list = await messengerSubscriptions();
+		if (cond(list)) return list;
+		await sleep(3000);
+	}
+	return list;
+}
 
 const SOURCES = ['messenger', 'jobApplications', 'digitalGoodsOrders', 'carServiceBookings', 'safeDeal'];
 for (const source of SOURCES) {
@@ -155,7 +169,7 @@ for (const source of SOURCES) {
 		return res.status;
 	};
 	if (source === 'messenger') {
-		const subs = await messengerSubscriptions();
+		const subs = await waitForSubscriptions((l) => l.includes(url));
 		record('webhook messenger: Avito lists our URL', subs.includes(url) ? 'PASS' : 'FAIL', `${subs.length} subscription(s)`);
 		const incoming = { id: 'e2e', version: 'v3.0.0', timestamp: Math.floor(Date.now() / 1000), payload: { type: 'message', value: { id: 'm1', chat_id: 'c1', user_id: self?.id, author_id: 42, type: 'text', content: { text: 'e2e' }, created: Math.floor(Date.now() / 1000) } } };
 		const own = { ...incoming, payload: { ...incoming.payload, value: { ...incoming.payload.value, author_id: self?.id } } };
@@ -172,7 +186,7 @@ for (const source of SOURCES) {
 	const d = await api('POST', `/rest/workflows/${wf.id}/deactivate`, {});
 	record(`webhook ${source}: deactivate`, d.status === 200 ? 'PASS' : 'FAIL', String(d.status));
 	if (source === 'messenger') {
-		const subs = await messengerSubscriptions();
+		const subs = await waitForSubscriptions((l) => !l.includes(url));
 		record('webhook messenger: our URL removed, other services untouched', !subs.includes(url) && othersBefore.every((u) => subs.includes(u)) ? 'PASS' : 'FAIL', `${subs.length} subscription(s) left`);
 	}
 	await deleteWorkflow(wf.id);

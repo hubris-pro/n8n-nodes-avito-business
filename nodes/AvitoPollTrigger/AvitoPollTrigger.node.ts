@@ -18,8 +18,6 @@ export const POLL_RATE_HINT = 'Make the poll interval of the trigger longer.';
 export const MAX_POLL_PAGES = 10;
 const DAY_MS = 24 * 3600 * 1000;
 
-const MESSENGER_TARIFF =
-	'Avito tariff that includes the Messenger API (Maximum for goods; Extended or Maximum for services)';
 
 interface RequestContext {
 	now: number;
@@ -99,13 +97,12 @@ export const EVENTS: Record<string, EventSpec> = {
 	},
 	newChatMessage: {
 		name: 'New Chat Message',
-		description: 'A chat got a new incoming message (one item per chat; needs a tariff with the Messenger API)',
+		description: 'A chat got a new incoming message (one item per chat)',
 		needsAccount: true,
 		request: (c) => ({
 			method: 'GET',
 			path: `/messenger/v2/accounts/${c.accountId}/chats`,
 			query: { unread_only: true },
-			tariff: MESSENGER_TARIFF,
 		}),
 		list: 'chats',
 		page: { kind: 'offset', in: 'query', key: 'offset', sizeKey: 'limit', size: 100, newestFirst: true },
@@ -116,7 +113,11 @@ export const EVENTS: Record<string, EventSpec> = {
 	uploadFinished: {
 		name: 'Autoload Upload Finished',
 		description: 'An autoload upload finished, with or without errors',
-		request: () => ({ method: 'GET', path: '/autoload/v4/uploads' }),
+		request: () => ({
+			method: 'GET',
+			path: '/autoload/v4/uploads',
+			tariff: 'Avito tariff that includes autoload (Extended subscription or higher)',
+		}),
 		list: 'uploads',
 		page: { kind: 'page', in: 'query', key: 'page', sizeKey: 'perPage', size: 50, newestFirst: true },
 		// The ID and the status together: an upload in progress shows up again when it finishes.

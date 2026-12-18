@@ -33,6 +33,8 @@ The node and the triggers use one credential, **Avito API**, with the Client ID 
 2. Open **Profile → Settings → API integrations** (Avito calls it «Интеграции» / «Для профессионалов → API»), and copy the **Client ID** and the **Client Secret**.
 3. In n8n create an **Avito API** credential, paste both and click **Test**: the test gets an access token and reads the account (`GET /core/v1/accounts/self`).
 
+Avito shows the keys only to an account with a tariff. Any plan will do, also the pay-per-view plan without a subscription. Avito documents the Messenger API for the Maximum subscription (Extended or Maximum for services); in our checks in December 2026 chats, image uploads and messenger webhooks also worked on a plan without a subscription.
+
 The node gets access tokens with the client credentials flow and keeps them with the credential. An Avito token lives 24 hours; when Avito refuses an expired token (it answers 403, not 401), the node gets a new one and sends the request again. Old n8n versions that renew stored tokens only on 401 are covered too: the node then keeps a fresh token in memory.
 
 Most operations take a **User ID** (the Avito account). Leave it empty to use the account of the credential.
@@ -120,7 +122,7 @@ List operations have **Return All** and **Limit** and read page after page for y
 
 **Avito Trigger** (webhooks) subscribes its URL at Avito when the workflow is activated and removes the subscription when it is deactivated (a subscription that is already gone counts as removed):
 
-- **Messenger**: every new message in Avito chats. "Only Incoming Messages" (on by default) skips messages the account itself sends, so a workflow that replies does not trigger itself; "Message Types" keeps only some types. Avito sends messenger webhooks only to accounts with a tariff that includes the Messenger API.
+- **Messenger**: every new message in Avito chats. "Only Incoming Messages" (on by default) skips messages the account itself sends, so a workflow that replies does not trigger itself; "Message Types" keeps only some types.
 - **Job Applications**: new and updated applications to vacancies. The trigger gives Avito a random secret and accepts only requests with it in `X-Secret`; it loads the full application by the ID Avito sends.
 - **Digital Goods Orders**: status changes of digital goods orders. Avito keeps one such webhook per account: activation replaces a URL another service may have set.
 
@@ -153,10 +155,6 @@ Some methods work only with a paid tariff. They are marked **(Paid Tariff)** in 
 | Autoload Report | List Charges for Items in a Specific Upload | Avito tariff that includes autoload (Extended subscription or higher) |
 | Autoload Report | List Items of Current Upload | Avito tariff that includes autoload (Extended subscription or higher) |
 | Autoload Report | List Items of Last Successfully Completed Upload | Avito tariff that includes autoload (Extended subscription or higher) |
-| Chat | Add User to Blacklist | Avito tariff that includes the Messenger API (Maximum for goods; Extended or Maximum for services) |
-| Chat | Get Chat | Avito tariff that includes the Messenger API (Maximum for goods; Extended or Maximum for services) |
-| Chat | List Chats | Avito tariff that includes the Messenger API (Maximum for goods; Extended or Maximum for services) |
-| Chat | Mark Chat as Read | Avito tariff that includes the Messenger API (Maximum for goods; Extended or Maximum for services) |
 | Job Application | Change Application Status | Maximum subscription in Avito Jobs |
 | Job Application | Change Application Statuses in Batch | Maximum subscription in Avito Jobs |
 | Job Application | Get Applications | Maximum subscription in Avito Jobs |
@@ -183,15 +181,6 @@ Some methods work only with a paid tariff. They are marked **(Paid Tariff)** in 
 | Job Vacancy | Search Vacancies | Maximum subscription in Avito Jobs |
 | Job Vacancy | Stop Vacancy Publication | Maximum subscription in Avito Jobs |
 | Job Vacancy | Update Vacancy (v2) | Maximum subscription in Avito Jobs |
-| Message | Delete Message | Avito tariff that includes the Messenger API (Maximum for goods; Extended or Maximum for services) |
-| Message | Get Voice Messages | Avito tariff that includes the Messenger API (Maximum for goods; Extended or Maximum for services) |
-| Message | List Messages (v3) | Avito tariff that includes the Messenger API (Maximum for goods; Extended or Maximum for services) |
-| Message | Send Message | Avito tariff that includes the Messenger API (Maximum for goods; Extended or Maximum for services) |
-| Message | Send Message with Image | Avito tariff that includes the Messenger API (Maximum for goods; Extended or Maximum for services) |
-| Message | Upload Images | Avito tariff that includes the Messenger API (Maximum for goods; Extended or Maximum for services) |
-| Messenger Webhook | List Subscriptions (webhooks) | Avito tariff that includes the Messenger API (Maximum for goods; Extended or Maximum for services) |
-| Messenger Webhook | Subscribe to Notifications (webhooks) (v3) | Avito tariff that includes the Messenger API (Maximum for goods; Extended or Maximum for services) |
-| Messenger Webhook | Unsubscribe from Notifications (webhooks) | Avito tariff that includes the Messenger API (Maximum for goods; Extended or Maximum for services) |
 | Real Estate Analytics | Check Price Against Market | real estate tariff with market price analytics |
 <!-- /generated:tariff -->
 

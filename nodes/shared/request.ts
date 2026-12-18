@@ -201,7 +201,8 @@ export function buildRequest(op: CatalogOperation, source: ParameterSource): Req
 	for (const field of op.fields) {
 		if (field.type === 'binary') continue;
 		const converted = convertValue(field, rawValue(field, source, groups), source);
-		if (converted === undefined) {
+		// The account ID field shows 0 by default: 0 and empty both mean the account of the credential.
+		if (converted === undefined || (field.selfId && converted === 0)) {
 			if (field.selfId) {
 				parts.selfIds.push(field.key);
 				continue;

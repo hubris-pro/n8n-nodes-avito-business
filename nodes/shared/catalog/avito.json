@@ -1945,7 +1945,6 @@
 			"scopes": [
 				"messenger:read"
 			],
-			"tariff": "Avito tariff that includes the Messenger API (Maximum for goods; Extended or Maximum for services)",
 			"fields": [],
 			"list": "subscriptions"
 		},
@@ -1961,7 +1960,6 @@
 			"scopes": [
 				"messenger:read"
 			],
-			"tariff": "Avito tariff that includes the Messenger API (Maximum for goods; Extended or Maximum for services)",
 			"fields": [
 				{
 					"name": "url",
@@ -1987,7 +1985,6 @@
 			"scopes": [
 				"messenger:read"
 			],
-			"tariff": "Avito tariff that includes the Messenger API (Maximum for goods; Extended or Maximum for services)",
 			"fields": [
 				{
 					"name": "url",
@@ -2013,7 +2010,6 @@
 			"scopes": [
 				"messenger:write"
 			],
-			"tariff": "Avito tariff that includes the Messenger API (Maximum for goods; Extended or Maximum for services)",
 			"fields": [
 				{
 					"name": "userId",
@@ -2061,7 +2057,6 @@
 			"scopes": [
 				"messenger:read"
 			],
-			"tariff": "Avito tariff that includes the Messenger API (Maximum for goods; Extended or Maximum for services)",
 			"fields": [
 				{
 					"name": "userId",
@@ -2099,7 +2094,6 @@
 			"scopes": [
 				"messenger:read"
 			],
-			"tariff": "Avito tariff that includes the Messenger API (Maximum for goods; Extended or Maximum for services)",
 			"fields": [
 				{
 					"name": "userId",
@@ -2146,7 +2140,6 @@
 			"scopes": [
 				"messenger:write"
 			],
-			"tariff": "Avito tariff that includes the Messenger API (Maximum for goods; Extended or Maximum for services)",
 			"fields": [
 				{
 					"name": "userId",
@@ -2213,7 +2206,6 @@
 			"scopes": [
 				"messenger:write"
 			],
-			"tariff": "Avito tariff that includes the Messenger API (Maximum for goods; Extended or Maximum for services)",
 			"fields": [
 				{
 					"name": "userId",
@@ -2261,7 +2253,6 @@
 			"scopes": [
 				"messenger:write"
 			],
-			"tariff": "Avito tariff that includes the Messenger API (Maximum for goods; Extended or Maximum for services)",
 			"contentType": "multipart",
 			"fields": [
 				{
@@ -2299,7 +2290,6 @@
 			"scopes": [
 				"messenger:write"
 			],
-			"tariff": "Avito tariff that includes the Messenger API (Maximum for goods; Extended or Maximum for services)",
 			"groups": [
 				{
 					"name": "additionalFields",
@@ -2352,7 +2342,6 @@
 			"scopes": [
 				"messenger:read"
 			],
-			"tariff": "Avito tariff that includes the Messenger API (Maximum for goods; Extended or Maximum for services)",
 			"fields": [
 				{
 					"name": "userId",
@@ -2390,7 +2379,6 @@
 			"scopes": [
 				"messenger:read"
 			],
-			"tariff": "Avito tariff that includes the Messenger API (Maximum for goods; Extended or Maximum for services)",
 			"groups": [
 				{
 					"name": "additionalFields",
@@ -2480,7 +2468,6 @@
 			"scopes": [
 				"messenger:read"
 			],
-			"tariff": "Avito tariff that includes the Messenger API (Maximum for goods; Extended or Maximum for services)",
 			"fields": [
 				{
 					"name": "userId",

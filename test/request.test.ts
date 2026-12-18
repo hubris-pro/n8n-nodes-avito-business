@@ -138,6 +138,19 @@ describe('buildRequest account ID', () => {
 		expect(parts.selfIds).toEqual(['user_id']);
 	});
 
+	it('treats the default 0 as the account of the credential', () => {
+		const parts = buildRequest(op, source({ userId: 0 }));
+
+		expect(parts.path).toBe('/core/v1/accounts/{user_id}/balance/');
+		expect(parts.selfIds).toEqual(['user_id']);
+	});
+
+	it('treats an untouched field (its default) as the account of the credential', () => {
+		const parts = buildRequest(op, source({}));
+
+		expect(parts.selfIds).toEqual(['user_id']);
+	});
+
 	it('fills the path with a given account ID and lists nothing', () => {
 		const parts = buildRequest(op, source({ userId: 77 }));
 
