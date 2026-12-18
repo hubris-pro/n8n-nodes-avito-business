@@ -252,12 +252,12 @@ describe('avitoRequest server errors', () => {
 		expect(sleeps()).toEqual([]);
 	});
 
-	it('does not repeat a read when retry is off', async () => {
-		const { ctx, calls } = scripted([{ statusCode: 500, body: '' }]);
+	it('repeats a read after a server error also when waiting on 429 is off (triggers)', async () => {
+		const { ctx, calls } = scripted([{ statusCode: 504, body: '' }, ok()]);
 
-		await fail(avitoRequest(ctx, { path: '/v1/x', retry: false }));
+		await avitoRequest(ctx, { path: '/v1/x', retry: false });
 
-		expect(calls).toHaveLength(1);
+		expect(calls).toHaveLength(2);
 	});
 });
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2
+
+- Triggers repeat a read after a server error (after 1 and 3 s), as the node does: Avito's gateways answer 502/504 now and then. They still never wait on 429.
+
 ## 0.1.1
 
 - Paid Service (VAS) → Apply Service and Apply Service Package are marked deprecated: Avito says in their descriptions that it no longer supports them; use Apply Services (v2).

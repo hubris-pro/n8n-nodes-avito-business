@@ -44,7 +44,7 @@ export interface AvitoRequest {
 	write?: boolean;
 	/** The answer is a file: the body comes back as a Buffer. */
 	binary?: boolean;
-	/** False in triggers: exactly one request, no waiting. */
+	/** False in triggers: no waiting on 429 (a short repeat after a server error still happens). */
 	retry?: boolean;
 	/** OAuth scopes that open the method, used in error texts. */
 	scopes?: string[];
@@ -279,7 +279,7 @@ async function send(ctx: AvitoContext, request: AvitoRequest): Promise<FullRespo
  * Call an Avito API method:
  * - 429: waits and repeats with growing pauses up to a minute (Retry-After when Avito sends it);
  *   fails at once when Avito asks to wait longer than a minute;
- * - 5xx: repeated twice (after 1 and 3 s) for requests that only read;
+ * - 5xx: repeated twice (after 1 and 3 s) for requests that only read, also in triggers;
  * - an expired access token: renewed and the request sent again;
  * - other errors: a NodeApiError with Avito's text and advice on what to do.
  */
@@ -308,7 +308,8 @@ export async function avitoRequest<T = unknown>(
 			throw rateLimitError(ctx, request, response);
 		}
 		if (status >= 500) {
-			if (retry && !request.write && serverRetries < SERVER_ERROR_DELAYS_MS.length) {
+			// Avito's gateways answer 502/504 now and then; a read is repeated after 1 and 3 s, also in triggers.
+			if (!request.write && serverRetries < SERVER_ERROR_DELAYS_MS.length) {
 				await sleep(SERVER_ERROR_DELAYS_MS[serverRetries]);
 				serverRetries++;
 				continue;

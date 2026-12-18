@@ -713,12 +713,12 @@ describe('poll requests do not wait', () => {
 		expect(failure.description).toContain(POLL_RATE_HINT);
 	});
 
-	it('does not repeat a read after a server error', async () => {
-		const { run, calls } = poll({ event: 'newReview' }, () => ({ statusCode: 500, body: '' }));
+	it('repeats a read twice after a server error, then reports it', async () => {
+		const { run, calls } = poll({ event: 'newReview' }, () => ({ statusCode: 504, body: '' }));
 
 		await expect(run()).rejects.toThrow();
 
-		expect(calls).toHaveLength(1);
+		expect(calls).toHaveLength(3);
 	});
 
 	it('does not wait on 429 when loading job application details either', async () => {
