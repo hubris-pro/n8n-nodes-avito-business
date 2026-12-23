@@ -8,7 +8,7 @@ import {
 	POLL_RATE_HINT,
 } from '../nodes/AvitoPollTrigger/AvitoPollTrigger.node';
 import { pickNew, SEEN_MAX, stateFor, toMs, type PollState } from '../nodes/AvitoPollTrigger/lib/state';
-import { clearAccountIds, clearOwnTokens } from '../nodes/shared/api';
+import { clearAccountIds } from '../nodes/shared/api';
 import { callsTo, caught, fakeContext, ok, routes, type Call, type Responder } from './helpers';
 
 vi.mock('n8n-workflow', async (orig) => ({
@@ -21,7 +21,6 @@ const NOW = '2026-12-18T12:00:00Z';
 beforeEach(() => {
 	vi.mocked(sleep).mockClear();
 	clearAccountIds();
-	clearOwnTokens();
 	vi.useFakeTimers({ toFake: ['Date'] });
 	vi.setSystemTime(new Date(NOW));
 });

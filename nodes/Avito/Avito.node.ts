@@ -27,7 +27,7 @@ export class Avito implements INodeType {
 		inputs: [NodeConnectionTypes.Main],
 		outputs: [NodeConnectionTypes.Main],
 		usableAsTool: true,
-		credentials: [{ name: 'avitoApi', required: true }],
+		credentials: [{ name: 'avitoOAuth2Api', required: true }],
 		properties: catalogProperties(catalog, EXTRA_PROPERTIES),
 	};
 

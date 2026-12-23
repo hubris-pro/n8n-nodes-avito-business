@@ -115,13 +115,6 @@ export function describeAvitoError(rawBody: unknown): AvitoErrorInfo {
 	return { message, code, details: extra };
 }
 
-/** Avito does not accept the access token: it expired or the key was replaced. */
-export function isTokenError(statusCode: number, rawBody: unknown): boolean {
-	if (statusCode !== 401 && statusCode !== 403) return false;
-	const message = (describeAvitoError(rawBody).message ?? '').toLowerCase();
-	return /invalid access token|token (is )?(expired|invalid)|unauthori[sz]ed|no token/.test(message);
-}
-
 export interface HintContext {
 	statusCode: number;
 	message?: string;

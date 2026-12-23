@@ -3,7 +3,6 @@ import {
 	accessNeeds,
 	describeAvitoError,
 	errorHint,
-	isTokenError,
 	parseBody,
 } from '../nodes/shared/errors';
 
@@ -111,27 +110,6 @@ describe('describeAvitoError shapes', () => {
 	it('returns nothing for an empty body', () => {
 		expect(describeAvitoError(undefined)).toEqual({ details: [] });
 		expect(describeAvitoError('')).toEqual({ details: [] });
-	});
-});
-
-describe('isTokenError', () => {
-	const expired = { result: { status: false, message: 'invalid access token' } };
-
-	it('is true for 403 with an invalid access token', () => {
-		expect(isTokenError(403, expired)).toBe(true);
-	});
-
-	it('is true for 401 unauthorized', () => {
-		expect(isTokenError(401, { message: 'Unauthorized' })).toBe(true);
-	});
-
-	it('is false for other statuses', () => {
-		expect(isTokenError(404, expired)).toBe(false);
-		expect(isTokenError(200, expired)).toBe(false);
-	});
-
-	it('is false for a 403 about access to the method', () => {
-		expect(isTokenError(403, { message: 'Access denied for this tariff' })).toBe(false);
 	});
 });
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0
+
+- **Breaking:** the **Avito API** credential is replaced by **Avito OAuth2 API**, built on n8n's own OAuth2 credential with the client credentials grant. Create it with the same Client ID and Client Secret and select it in the Avito nodes and triggers.
+- n8n now gets, keeps and renews the access tokens; the node's own token code is removed.
+- After the keys of a credential are changed to another account, the node looks up the account ID again.
+
 ## 0.1.3
 
 - The messenger operations are marked **(Paid Tariff)** again: without the Messenger API subscription Avito lists chats and takes webhook subscriptions, but answers 402 for the messages of most chats.

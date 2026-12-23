@@ -12,7 +12,7 @@ const ONLY = process.env.ONLY ? new RegExp(process.env.ONLY) : undefined;
 const key = avitoKeyFrom('AVITO_KEY_FILE');
 await login();
 const cred = await ensureCredential('Avito e2e', { clientId: key.clientId, clientSecret: key.clientSecret });
-const creds = { avitoApi: { id: cred.id, name: cred.name } };
+const creds = { avitoOAuth2Api: { id: cred.id, name: cred.name } };
 const token = await directToken(key);
 const self = (await avito(token, 'GET', '/core/v1/accounts/self')).json;
 

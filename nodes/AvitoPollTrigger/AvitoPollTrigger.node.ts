@@ -316,7 +316,7 @@ export class AvitoPollTrigger implements INodeType {
 		polling: true,
 		inputs: [],
 		outputs: [NodeConnectionTypes.Main],
-		credentials: [{ name: 'avitoApi', required: true }],
+		credentials: [{ name: 'avitoOAuth2Api', required: true }],
 		properties: [
 			{
 				displayName: 'Event',

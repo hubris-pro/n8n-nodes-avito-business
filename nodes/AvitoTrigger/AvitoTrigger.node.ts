@@ -289,7 +289,7 @@ export class AvitoTrigger implements INodeType {
 		defaults: { name: 'Avito Trigger' },
 		inputs: [],
 		outputs: [NodeConnectionTypes.Main],
-		credentials: [{ name: 'avitoApi', required: true }],
+		credentials: [{ name: 'avitoOAuth2Api', required: true }],
 		webhooks: [
 			{
 				name: 'default',

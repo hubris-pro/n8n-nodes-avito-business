@@ -5,13 +5,11 @@ import {
 	avitoBody,
 	avitoRequest,
 	clearAccountIds,
-	clearOwnTokens,
 	RATE_LIMIT_BACKOFF_S,
 	retryAfterSeconds,
 	selfAccountId,
 	embeddedError,
 } from '../nodes/shared/api';
-import { TokenError } from '../nodes/shared/token';
 import { EXPIRED, fakeContext, type FakeOptions, type FakeResponse } from './helpers';
 
 vi.mock('n8n-workflow', async (orig) => ({
@@ -22,7 +20,6 @@ vi.mock('n8n-workflow', async (orig) => ({
 beforeEach(() => {
 	vi.mocked(sleep).mockClear();
 	clearAccountIds();
-	clearOwnTokens();
 });
 
 afterEach(() => {
@@ -61,8 +58,7 @@ describe('avitoRequest success', () => {
 
 		expect(response.body).toEqual({ result: [1] });
 		expect(calls[0]).toMatchObject({
-			via: 'credential',
-			credential: 'avitoApi',
+			credential: 'avitoOAuth2Api',
 			method: 'POST',
 			url: 'https://api.avito.ru/v1/x',
 			body: { a: 1 },
@@ -136,15 +132,6 @@ describe('avitoRequest success', () => {
 		const { ctx } = scripted([ok({ a: 1 })]);
 
 		expect(await avitoBody(ctx, { path: '/v1/x' })).toEqual({ a: 1 });
-	});
-
-	it('does not touch the node token while the credential works', async () => {
-		const { ctx, helpers, tokenCalls } = scripted([ok()]);
-
-		await avitoRequest(ctx, { path: '/v1/x' });
-
-		expect(helpers.httpRequest).not.toHaveBeenCalled();
-		expect(tokenCalls).toEqual([]);
 	});
 });
 
@@ -303,126 +290,36 @@ describe('avitoRequest errors', () => {
 	});
 });
 
-describe('avitoRequest token renewal', () => {
-	it('asks n8n to retry 401 and 403 only while the stored token is not fresh', async () => {
+describe('avitoRequest access token', () => {
+	it('leaves an expired token to n8n: names Avito’s 403 and lets HTTP errors through', async () => {
 		const { ctx, calls } = scripted([ok()]);
 
 		await avitoRequest(ctx, { path: '/v1/x' });
 
-		expect(calls[0].additional).toEqual({
-			preAuthenticationRetryStatusCode: [401, 403],
-			skipPreAuthenticationRetryWhileTokenIsFresh: true,
-		});
+		expect(calls[0].additional).toEqual({ oauth2: { tokenExpiredStatusCode: 403 } });
+		expect(calls[0].options).not.toHaveProperty('ignoreHttpStatusErrors');
 	});
 
-	it('repeats once with forced renewal when Avito answers 403 invalid access token', async () => {
-		const { ctx, calls, tokenCalls } = scripted([EXPIRED, ok({ done: 1 })]);
-
-		const response = await avitoRequest(ctx, { path: '/v1/x' });
-
-		expect(response.body).toEqual({ done: 1 });
-		expect(calls.map((c) => c.additional?.skipPreAuthenticationRetryWhileTokenIsFresh)).toEqual([
-			true,
-			false,
-		]);
-		expect(tokenCalls).toEqual([]);
-	});
-
-	it('mints its own token and resends with it when n8n cannot renew', async () => {
-		const { ctx, calls, tokenCalls } = scripted([EXPIRED, EXPIRED, ok({ done: 1 })]);
-
-		const response = await avitoRequest(ctx, { path: '/v1/x' });
-
-		expect(response.body).toEqual({ done: 1 });
-		expect(tokenCalls).toHaveLength(1);
-		expect(tokenCalls[0]).toMatchObject({ method: 'POST', url: 'https://api.avito.ru/token' });
-		expect(tokenCalls[0].options.body).toBe(
-			'grant_type=client_credentials&client_id=cid&client_secret=secret',
-		);
-		expect(calls[2]).toMatchObject({ via: 'http', url: 'https://api.avito.ru/v1/x' });
-		expect(calls[2].headers).toMatchObject({ Authorization: 'Bearer own-token' });
-	});
-
-	it('goes straight to its own token while the stored one is still the stale one', async () => {
-		const { ctx, calls, tokenCalls } = scripted([EXPIRED, EXPIRED, ok(), ok()]);
-		await avitoRequest(ctx, { path: '/v1/first' });
-
-		await avitoRequest(ctx, { path: '/v1/second' });
-
-		expect(calls).toHaveLength(4);
-		expect(calls[3]).toMatchObject({ via: 'http' });
-		expect(calls[3].headers).toMatchObject({ Authorization: 'Bearer own-token' });
-		expect(tokenCalls).toHaveLength(1);
-	});
-
-	it('goes back to the credential when n8n stored a new token', async () => {
-		let stored = 'stored';
-		let n = 0;
-		const script = [EXPIRED, EXPIRED, ok(), ok()];
-		const { ctx, calls } = fakeContext({}, () => script[n++]);
-		const original = ctx.getCredentials.bind(ctx);
-		ctx.getCredentials = (async (name: string) => ({
-			...(await original(name)),
-			accessToken: stored,
-		})) as typeof ctx.getCredentials;
-		await avitoRequest(ctx, { path: '/v1/first' });
-		stored = 'renewed-by-n8n';
-
-		await avitoRequest(ctx, { path: '/v1/second' });
-
-		expect(calls[3].via).toBe('credential');
-	});
-
-	it('mints a new token when its own token is refused too', async () => {
-		const { ctx, calls, tokenCalls } = scripted([EXPIRED, EXPIRED, ok(), EXPIRED, ok({ again: 1 })]);
-		await avitoRequest(ctx, { path: '/v1/first' });
-
-		const response = await avitoRequest(ctx, { path: '/v1/second' });
-
-		expect(response.body).toEqual({ again: 1 });
-		expect(tokenCalls).toHaveLength(2);
-		expect(calls.at(-1)?.via).toBe('http');
-	});
-
-	it('goes back to the credential when its own token is about to expire', async () => {
-		vi.useFakeTimers({ toFake: ['Date'] });
-		vi.setSystemTime(new Date('2026-12-18T10:00:00Z'));
-		const { ctx, calls } = scripted([EXPIRED, EXPIRED, ok(), ok()]);
-		await avitoRequest(ctx, { path: '/v1/first' });
-		vi.setSystemTime(new Date('2026-12-19T09:59:30Z'));
-
-		await avitoRequest(ctx, { path: '/v1/second' });
-
-		expect(calls[3].via).toBe('credential');
-	});
-
-	it('does not mint a token for a 403 that is not about the token', async () => {
-		const { ctx, tokenCalls } = scripted([{ statusCode: 403, body: { message: 'Forbidden' } }]);
+	it('tells to check the keys when Avito refuses the token n8n has just renewed', async () => {
+		const { ctx, calls } = scripted([EXPIRED]);
 
 		const error = await fail(avitoRequest(ctx, { path: '/v1/x' }));
 
+		expect(calls).toHaveLength(1);
 		expect(error.httpCode).toBe('403');
-		expect(tokenCalls).toEqual([]);
+		expect(error.description).toContain('Check the Client ID and Client Secret');
 	});
 
-	it('reports wrong keys when Avito refuses to issue a token', async () => {
-		const { ctx } = scripted([EXPIRED], {
-			token: () => ({ statusCode: 200, body: { error: 'unauthorized_client' } }),
+	it('tells to copy the keys again when Avito gives no token', async () => {
+		const { ctx } = fakeContext({}, () => {
+			throw new Error(
+				'Failed to acquire OAuth2 access token: The client is not authorized to request an access token using this method.',
+			);
 		});
 
-		const failure = avitoRequest(ctx, { path: '/v1/x' });
+		const error = await fail(avitoRequest(ctx, { path: '/v1/x' }));
 
-		await expect(failure).rejects.toBeInstanceOf(TokenError);
-		await expect(failure).rejects.toThrow('Client ID and Client Secret');
-	});
-
-	it('handles a 429 that comes after the token was renewed', async () => {
-		const { ctx } = scripted([EXPIRED, EXPIRED, tooMany(), ok()]);
-
-		const response = await avitoRequest(ctx, { path: '/v1/x' });
-
-		expect(response.body).toEqual({ ok: true });
-		expect(sleeps()).toEqual([1000]);
+		expect(error.description).toContain('Avito does not accept this Client ID and Client Secret');
 	});
 });
 
@@ -445,6 +342,14 @@ describe('selfAccountId', () => {
 
 		expect(await selfAccountId(a.ctx)).toBe(1);
 		expect(await selfAccountId(b.ctx)).toBe(2);
+	});
+
+	it('asks again when the access token changed: the keys may belong to another account now', async () => {
+		const first = scripted([ok({ id: 1 })], { credentials: { oauthTokenData: { access_token: 'a' } } });
+		const second = scripted([ok({ id: 2 })], { credentials: { oauthTokenData: { access_token: 'b' } } });
+
+		expect(await selfAccountId(first.ctx)).toBe(1);
+		expect(await selfAccountId(second.ctx)).toBe(2);
 	});
 
 	it('fails when Avito returns no account ID', async () => {

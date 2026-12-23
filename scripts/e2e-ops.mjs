@@ -197,7 +197,7 @@ async function main() {
 	const token = await directToken(key);
 	const ids = await collectIds(token);
 	console.log(`ids: ${Object.entries(ids).filter(([, v]) => v !== undefined).map(([k]) => k).join(', ')}`);
-	const creds = { avitoApi: { id: cred.id, name: cred.name } };
+	const creds = { avitoOAuth2Api: { id: cred.id, name: cred.name } };
 	const now = Date.now();
 	const write = MODE === 'write';
 	const results = [];

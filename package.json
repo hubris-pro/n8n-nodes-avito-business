@@ -1,6 +1,6 @@
 {
 	"name": "n8n-nodes-avito-business",
-	"version": "0.1.3",
+	"version": "0.2.0",
 	"publishConfig": {
 		"access": "public"
 	},
@@ -47,7 +47,7 @@
 		"n8nNodesApiVersion": 1,
 		"strict": true,
 		"credentials": [
-			"dist/credentials/AvitoApi.credentials.js"
+			"dist/credentials/AvitoOAuth2Api.credentials.js"
 		],
 		"nodes": [
 			"dist/nodes/Avito/Avito.node.js",

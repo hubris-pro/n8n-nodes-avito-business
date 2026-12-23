@@ -27,15 +27,17 @@ In n8n open **Settings → Community Nodes → Install**, enter `n8n-nodes-avito
 
 ## Credentials
 
-The node and the triggers use one credential, **Avito API**, with the Client ID and the Client Secret of the account:
+The node and the triggers use one credential, **Avito OAuth2 API**, with the Client ID and the Client Secret of the account:
 
 1. Sign in to Avito with the main account of the business (not an employee: Avito refuses many methods to employee keys).
 2. Open **Integrations and API** ([avito.ru/professionals/api](https://www.avito.ru/professionals/api), «Интеграции и API») and copy the **Client ID** and the **Client Secret**.
-3. In n8n create an **Avito API** credential, paste both and click **Test**: the test gets an access token and reads the account (`GET /core/v1/accounts/self`).
+3. In n8n create an **Avito OAuth2 API** credential, paste both and save: n8n gets an access token and tests it by reading the account (`GET /core/v1/accounts/self`).
 
 Avito shows the keys only to an account with a tariff. Any plan will do, also the pay-per-view plan without a subscription. The messenger needs the Messenger API subscription (Maximum for goods and jobs; Extended or Maximum for services): without it Avito still lists chats and takes webhook subscriptions, but answers 402 for the messages of most chats.
 
-The node gets access tokens with the client credentials flow and keeps them with the credential. An Avito token lives 24 hours; when Avito refuses an expired token (it answers 403, not 401), the node gets a new one and sends the request again. Old n8n versions that renew stored tokens only on 401 are covered too: the node then keeps a fresh token in memory.
+The credential is n8n's built-in OAuth2 with the client credentials grant: n8n gets the access token, keeps it with the credential and renews it when Avito refuses an expired one. An Avito token lives 24 hours.
+
+**Updating from 0.1.x:** the old **Avito API** credential is gone. Create an **Avito OAuth2 API** credential with the same Client ID and Client Secret and select it in the Avito nodes.
 
 Most operations take a **User ID** (the Avito account). Leave it empty or 0 to use the account of the credential.
 

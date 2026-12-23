@@ -2,7 +2,7 @@ import { constants, createHmac, generateKeyPairSync, sign as cryptoSign } from '
 import type { IDataObject } from 'n8n-workflow';
 import { sleep } from 'n8n-workflow';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { clearAccountIds, clearOwnTokens } from '../nodes/shared/api';
+import { clearAccountIds } from '../nodes/shared/api';
 import { AvitoTrigger } from '../nodes/AvitoTrigger/AvitoTrigger.node';
 import { clearCarServiceKeys } from '../nodes/AvitoTrigger/lib/verify';
 import { caught, fakeContext, ok, routes, type Call, type FakeOptions, type Responder } from './helpers';
@@ -15,7 +15,6 @@ vi.mock('n8n-workflow', async (orig) => ({
 beforeEach(() => {
 	vi.mocked(sleep).mockClear();
 	clearAccountIds();
-	clearOwnTokens();
 });
 
 const trigger = new AvitoTrigger();

@@ -10,10 +10,9 @@ import type {
 	JsonObject,
 } from 'n8n-workflow';
 import { NodeApiError, sleep } from 'n8n-workflow';
-import { describeAvitoError, errorHint, isObj, isTokenError, parseBody } from './errors';
+import { describeAvitoError, errorHint, isObj, parseBody } from './errors';
 import type { QueryValue } from './request';
 import { queryString } from './request';
-import { fetchToken } from './token';
 
 export type AvitoContext =
 	| IExecuteFunctions
@@ -22,7 +21,7 @@ export type AvitoContext =
 	| ILoadOptionsFunctions
 	| IWebhookFunctions;
 
-export const CREDENTIAL = 'avitoApi';
+export const CREDENTIAL = 'avitoOAuth2Api';
 export const BASE_URL = 'https://api.avito.ru';
 const REQUEST_TIMEOUT_MS = 120_000;
 
@@ -176,7 +175,6 @@ function httpOptions(request: AvitoRequest): IHttpRequestOptions {
 		},
 		json: !request.binary && !isForm,
 		returnFullResponse: true,
-		ignoreHttpStatusErrors: true,
 		timeout: REQUEST_TIMEOUT_MS,
 		// JSON goes as text: n8n drops an empty object body, and Avito answers "EOF" without one.
 		...(hasBody ? { body: isForm ? request.body : JSON.stringify(request.body) } : {}),
@@ -184,95 +182,43 @@ function httpOptions(request: AvitoRequest): IHttpRequestOptions {
 	};
 }
 
+/** The HTTP answer inside an error n8n threw for a 4xx or 5xx status. */
+function answerOf(error: unknown): FullResponse | undefined {
+	const { cause } = error as { cause?: unknown };
+	const response = [error, cause]
+		.map((e) => (e as { response?: unknown } | undefined)?.response)
+		.find(isObj);
+	if (!response || typeof response.status !== 'number') return undefined;
+	return {
+		statusCode: response.status,
+		headers: response.headers as IDataObject | undefined,
+		body: response.data,
+	};
+}
+
 /**
- * Credential fields the node reads. The access token is the one n8n stored with the credential;
- * the node gets its own when n8n cannot renew the stored one.
+ * One request through the credential. n8n gets the access token, keeps it and renews it when Avito
+ * answers 403 to an expired one. n8n sees that status only when the request fails, so HTTP errors
+ * are not switched off in the options: the answer is taken out of the error instead.
  */
-interface AvitoCredentials {
-	clientId: string;
-	clientSecret: string;
-	accessToken?: string;
-}
-
-/** Access tokens the node got itself, by Client ID, for n8n versions that do not renew on 403. */
-const ownTokens = new Map<string, { token: string; expiresAt: number; stale?: string }>();
-
-/** Forget the tokens the node got itself (tests). */
-export function clearOwnTokens(): void {
-	ownTokens.clear();
-}
-
-async function ownToken(ctx: AvitoContext, credentials: AvitoCredentials, renew: boolean) {
-	const cached = ownTokens.get(credentials.clientId);
-	if (!renew && cached && cached.expiresAt > Date.now() + 60_000) return cached.token;
-	const minted = await fetchToken(
-		async (options) => await ctx.helpers.httpRequest(options),
-		credentials.clientId,
-		credentials.clientSecret,
-	);
-	ownTokens.set(credentials.clientId, {
-		token: minted.accessToken,
-		expiresAt: minted.expiresAt,
-		stale: credentials.accessToken,
-	});
-	return minted.accessToken;
-}
-
-async function sendWithCredential(
-	ctx: AvitoContext,
-	request: AvitoRequest,
-	forceRenewOn403: boolean,
-): Promise<FullResponse> {
+async function send(ctx: AvitoContext, request: AvitoRequest): Promise<FullResponse> {
 	try {
 		return (await ctx.helpers.httpRequestWithAuthentication.call(
 			ctx,
 			CREDENTIAL,
 			httpOptions(request),
-			{
-				// Avito answers 403 "invalid access token" when the token expired (it lives 24 hours).
-				preAuthenticationRetryStatusCode: [401, 403],
-				skipPreAuthenticationRetryWhileTokenIsFresh: !forceRenewOn403,
-			},
+			{ oauth2: { tokenExpiredStatusCode: 403 } },
 		)) as FullResponse;
 	} catch (error) {
-		throw new NodeApiError(ctx.getNode(), error as JsonObject, { itemIndex: request.itemIndex });
+		const answer = answerOf(error);
+		if (answer) return answer;
+		// No answer from the API: a network failure, or Avito gave no access token.
+		const { message, cause } = error as Error;
+		throw new NodeApiError(ctx.getNode(), (cause ?? error) as JsonObject, {
+			itemIndex: request.itemIndex,
+			description: errorHint({ statusCode: 0, message }),
+		});
 	}
-}
-
-async function sendWithToken(
-	ctx: AvitoContext,
-	request: AvitoRequest,
-	token: string,
-): Promise<FullResponse> {
-	const options = httpOptions(request);
-	options.headers = { ...options.headers, Authorization: `Bearer ${token}` };
-	try {
-		return (await ctx.helpers.httpRequest(options)) as FullResponse;
-	} catch (error) {
-		throw new NodeApiError(ctx.getNode(), error as JsonObject, { itemIndex: request.itemIndex });
-	}
-}
-
-/**
- * One attempt of a request with a working access token. The token n8n stored with the credential
- * is used first; Avito answers 403 when it expired, and n8n renews it on 403 only since late 2026,
- * so on older versions the node gets a token itself and keeps it in memory.
- */
-async function send(ctx: AvitoContext, request: AvitoRequest): Promise<FullResponse> {
-	const credentials = (await ctx.getCredentials(CREDENTIAL)) as unknown as AvitoCredentials;
-	const own = ownTokens.get(credentials.clientId);
-	if (own && own.stale === credentials.accessToken && own.expiresAt > Date.now() + 60_000) {
-		// This n8n keeps an expired token: go on with the node's own.
-		const response = await sendWithToken(ctx, request, own.token);
-		if (!isTokenError(response.statusCode, response.body)) return response;
-		return await sendWithToken(ctx, request, await ownToken(ctx, credentials, true));
-	}
-	let response = await sendWithCredential(ctx, request, false);
-	if (!isTokenError(response.statusCode, response.body)) return response;
-	// The token was revoked before its time, or n8n does not know the 403 option: renew it.
-	response = await sendWithCredential(ctx, request, true);
-	if (!isTokenError(response.statusCode, response.body)) return response;
-	return await sendWithToken(ctx, request, await ownToken(ctx, credentials, true));
 }
 
 /**
@@ -280,7 +226,7 @@ async function send(ctx: AvitoContext, request: AvitoRequest): Promise<FullRespo
  * - 429: waits and repeats with growing pauses up to a minute (Retry-After when Avito sends it);
  *   fails at once when Avito asks to wait longer than a minute;
  * - 5xx: repeated twice (after 1 and 3 s) for requests that only read, also in triggers;
- * - an expired access token: renewed and the request sent again;
+ * - an expired access token: n8n renews it and sends the request again;
  * - other errors: a NodeApiError with Avito's text and advice on what to do.
  */
 export async function avitoRequest<T = unknown>(
@@ -355,13 +301,20 @@ export async function avitoBody<T = IDataObject>(
 	return (await avitoRequest<T>(ctx, request)).body;
 }
 
-/** IDs of the accounts the credentials belong to, by Client ID: one lookup per process. */
+/**
+ * IDs of the accounts the credentials belong to: one lookup per access token. The token is a part of
+ * the key because n8n may keep using the token of the previous account after the keys were changed.
+ */
 const accountIds = new Map<string, number>();
 
 /** The ID of the Avito account of the credential (GET /core/v1/accounts/self). */
 export async function selfAccountId(ctx: AvitoContext, itemIndex?: number): Promise<number> {
-	const credentials = (await ctx.getCredentials(CREDENTIAL)) as unknown as AvitoCredentials;
-	const known = accountIds.get(credentials.clientId);
+	const { clientId, oauthTokenData } = (await ctx.getCredentials(CREDENTIAL)) as unknown as {
+		clientId: string;
+		oauthTokenData?: { access_token?: string };
+	};
+	const key = `${clientId}:${oauthTokenData?.access_token ?? ''}`;
+	const known = accountIds.get(key);
 	if (known !== undefined) return known;
 	const self = await avitoBody<IDataObject>(ctx, {
 		method: 'GET',
@@ -374,7 +327,7 @@ export async function selfAccountId(ctx: AvitoContext, itemIndex?: number): Prom
 			message: 'Avito returned no account ID',
 		});
 	}
-	accountIds.set(credentials.clientId, id);
+	accountIds.set(key, id);
 	return id;
 }
 

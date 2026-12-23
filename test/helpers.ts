@@ -3,16 +3,17 @@ import type {
 	IExecuteFunctions,
 	IHookFunctions,
 	IHttpRequestOptions,
+	INode,
 	IPollFunctions,
 	IWebhookFunctions,
+	JsonObject,
 } from 'n8n-workflow';
+import { NodeApiError } from 'n8n-workflow';
 import { vi } from 'vitest';
 import type { CatalogField, CatalogOperation } from '../nodes/shared/catalog/types';
 import type { ParameterSource } from '../nodes/shared/request';
 
 export interface Call {
-	/** "credential": httpRequestWithAuthentication; "http": helpers.httpRequest (the node's own token). */
-	via: 'credential' | 'http';
 	credential?: string;
 	method: string;
 	url: string;
@@ -45,10 +46,6 @@ export interface FakeOptions {
 	continueOnFail?: boolean;
 	/** Credential values; merged over the defaults. */
 	credentials?: IDataObject;
-	/** Answers of requests the node sends itself with `helpers.httpRequest`; defaults to `respond`. */
-	own?: Responder;
-	/** Answer of POST /token; defaults to a fresh token. */
-	token?: Responder;
 	/** Webhook pieces: the request object (headers, optional `rawBody` Buffer) and the webhook name. */
 	request?: IDataObject;
 	webhookName?: string;
@@ -59,8 +56,6 @@ export interface FakeResponseObject {
 	status: ReturnType<typeof vi.fn>;
 	json: ReturnType<typeof vi.fn>;
 }
-
-export const TOKEN_PATH = '/token';
 
 function parseBody(body: unknown): unknown {
 	if (typeof body !== 'string') return body;
@@ -81,14 +76,12 @@ function queryOf(url: URL): Record<string, string | string[]> {
 }
 
 function toCall(
-	via: Call['via'],
 	request: IHttpRequestOptions,
 	credential?: string,
 	additional?: IDataObject,
 ): Call {
 	const url = new URL(String(request.url));
 	return {
-		via,
 		credential,
 		method: String(request.method ?? 'GET'),
 		url: String(request.url),
@@ -107,21 +100,23 @@ const asResponse = (response: FakeResponse) => ({
 	body: response.body,
 });
 
-const defaultToken: Responder = () => ({
-	statusCode: 200,
-	body: { access_token: 'own-token', expires_in: 86400, token_type: 'Bearer' },
-});
+/** The error n8n throws for a 4xx or 5xx answer: the HTTP client's error inside a NodeApiError. */
+function httpError(node: INode, { statusCode, headers, body }: ReturnType<typeof asResponse>) {
+	const error = Object.assign(new Error(`Request failed with status code ${statusCode}`), {
+		isAxiosError: true,
+		response: { status: statusCode, headers, data: body },
+	});
+	return new NodeApiError(node, error as unknown as JsonObject);
+}
 
 /**
  * Fake n8n context. Parameters come from a map; the Avito API is replaced by `respond`; only the
  * HTTP helpers are mocked. It serves execute, poll, hook and webhook functions alike.
  *
- * `calls` lists the API requests (both through the credential and the node's own token), in order;
- * requests to POST /token go to `tokenCalls`.
+ * `calls` lists the API requests, in order. A 4xx or 5xx answer is thrown the way n8n does it.
  */
 export function fakeContext(params: IDataObject, respond: Responder, options: FakeOptions = {}) {
 	const calls: Call[] = [];
-	const tokenCalls: Call[] = [];
 	const staticData: IDataObject = options.staticData ?? {};
 	const res: FakeResponseObject = { status: vi.fn(), json: vi.fn() };
 	res.status.mockReturnValue(res);
@@ -129,26 +124,27 @@ export function fakeContext(params: IDataObject, respond: Responder, options: Fa
 	const credentials: IDataObject = {
 		clientId: 'cid',
 		clientSecret: 'secret',
-		accessToken: 'stored',
+		oauthTokenData: { access_token: 'stored' },
 		...(options.credentials ?? {}),
+	};
+	const node: INode = {
+		id: '1',
+		name: 'Avito',
+		type: 'avito',
+		typeVersion: 1,
+		position: [0, 0],
+		parameters: {},
 	};
 	const helpers = {
 		httpRequestWithAuthentication: vi.fn(
 			async (credential: string, request: IHttpRequestOptions, additional?: IDataObject) => {
-				const call = toCall('credential', request, credential, additional);
+				const call = toCall(request, credential, additional);
 				calls.push(call);
-				return asResponse(await respond(call));
+				const response = asResponse(await respond(call));
+				if (response.statusCode >= 400) throw httpError(node, response);
+				return response;
 			},
 		),
-		httpRequest: vi.fn(async (request: IHttpRequestOptions) => {
-			const call = toCall('http', request);
-			if (call.path === TOKEN_PATH) {
-				tokenCalls.push(call);
-				return asResponse(await (options.token ?? defaultToken)(call));
-			}
-			calls.push(call);
-			return asResponse(await (options.own ?? respond)(call));
-		}),
 		returnJsonArray: (items: IDataObject | IDataObject[]) =>
 			(Array.isArray(items) ? items : [items]).map((json) => ({ json })),
 		assertBinaryData: vi.fn((_i: number, name: string) => ({
@@ -163,14 +159,7 @@ export function fakeContext(params: IDataObject, respond: Responder, options: Fa
 		})),
 	};
 	const ctx = {
-		getNode: () => ({
-			id: '1',
-			name: 'Avito',
-			type: 'avito',
-			typeVersion: 1,
-			position: [0, 0],
-			parameters: {},
-		}),
+		getNode: () => node,
 		// Execute functions call (name, itemIndex, fallback); the others call (name, fallback).
 		getNodeParameter: (name: string, indexOrFallback?: unknown, fallback?: unknown) => {
 			const value = params[name];
@@ -194,7 +183,6 @@ export function fakeContext(params: IDataObject, respond: Responder, options: Fa
 	return {
 		ctx: ctx as unknown as IExecuteFunctions & IPollFunctions & IHookFunctions & IWebhookFunctions,
 		calls,
-		tokenCalls,
 		helpers,
 		staticData,
 		res,

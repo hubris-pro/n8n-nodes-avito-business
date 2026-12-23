@@ -89,9 +89,9 @@ export async function avito(token, method, path, body) {
 }
 
 /** Create (or update by name) a credential. */
-export async function ensureCredential(name, data, type = 'avitoApi') {
+export async function ensureCredential(name, data, type = 'avitoOAuth2Api') {
 	const list = await api('GET', '/rest/credentials');
-	const found = (list.json?.data ?? []).find((c) => c.name === name);
+	const found = (list.json?.data ?? []).find((c) => c.name === name && c.type === type);
 	if (found) {
 		await api('PATCH', `/rest/credentials/${found.id}`, { name, type, data });
 		return { id: found.id, name };
@@ -101,7 +101,7 @@ export async function ensureCredential(name, data, type = 'avitoApi') {
 	return { id: r.json.data.id, name };
 }
 
-export async function testCredential(cred, data, type = 'avitoApi') {
+export async function testCredential(cred, data, type = 'avitoOAuth2Api') {
 	const r = await api('POST', '/rest/credentials/test', {
 		credentials: { id: cred.id, name: cred.name, type, data },
 	});
